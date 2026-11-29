@@ -1,0 +1,510 @@
+---
+title: "The same deaths tell two different stories about Himalayan climbing risk"
+subtitle: "The Himalayan Database lists expedition members individually, but hired staff (such as high-altitude workers) mainly when something significant happens: a summit, death, accident or rescue. Both of its tables report the same hired-staff deaths, so dividing them by the individual records gives a higher death share: about six times as high in the 1970s, about 25% higher by the 2010s. All recorded Nepal Himalaya peaks."
+description: "In the 1970s, the same 58 hired-staff deaths came to 16.9% of the Himalayan Database's individual records but 2.7% of expedition totals. A decade-by-decade ledger divides the same deaths by both counts across all recorded Nepal Himalaya peaks. Built in R with ggplot2, ggtext and showtext."
+date: "2026-11-29"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/MakeoverMonday/2026/mm_2026_48.html"
+categories: ["MakeoverMonday", "2026"]
+tags: [
+  "makeover-monday",
+  "data-visualization",
+  "ggplot2",
+  "ggtext",
+  "editorial-table",
+  "table",
+  "mountaineering",
+  "himalayan-database",
+  "mortality",
+  "denominators",
+  "data-provenance",
+  "selection-bias",
+  "2026"
+]
+image: "thumbnails/mm_2026_48.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+```{r}
+#| label: setup-links
+#| include: false
+
+# CENTRALIZED LINK MANAGEMENT
+
+## Weekly inputs (the only lines to edit) ----
+current_year   <- 2026
+current_week   <- 48
+mm_slug        <- "himalayan-mountaineering-1905-2019"
+source_article <- "https://www.alexcookson.com/post/how-dangerous-is-climbing-mount-everest"   # SOURCE ARTICLE on the MM page
+data_source    <- "https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-09-22"   # DATA SOURCE on the MM page
+
+## Derived (don't edit) ----
+project_id     <- sprintf("mm_%d_%02d", current_year, current_week)
+project_file   <- paste0(project_id, ".qmd")
+mm_page        <- paste0("https://makeovermonday.vercel.app/dataset/", mm_slug)
+chart_original <- sprintf(
+"https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/%d/Week_%02d/original_chart.png", current_year, current_week)
+repo_main      <- "https://github.com/poncest/personal-website/"
+repo_file      <- paste0(
+  repo_main, "blob/master/data_visualizations/MakeoverMonday/",
+  current_year, "/", project_file
+)
+
+## Helper ----
+create_link <- function(text, url) paste0("[", text, "](", url, ")")
+```
+
+### Original
+
+The original visualization comes from `r create_link("Himalayan Mountaineering (1905-2019)", source_article)`.
+
+![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_48/original_chart.png)
+
+### Makeover
+
+![Editorial table titled "The same deaths tell two different stories about Himalayan climbing risk." Each row is a decade from the 1970s to the 2010s, and each row divides the same number of hired-staff deaths two ways. In the 1970s, 58 hired-staff deaths were 16.9% of the 343 hired staff in the database's individual records but 2.7% of the 2,184 hired staff reported above base camp in expedition totals. The gap narrowed as individual records grew relative to the totals: by the 2010s, 74 deaths were 0.9% of 8,188 records and 0.7% of 10,236 reported. Non-hired members' death percentages were nearly identical under both counts, from 2.9% and 2.8% in the 1970s to 0.9% in the 2010s. A note says neither calculation establishes which group faces greater underlying risk. Source: The Himalayan Database, TidyTuesday 2020 week 39 extract.](mm_2026_48.png){#fig-1}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- How a database records people can change the apparent risk. The Himalayan Database lists hired staff individually mainly when significant events occur, such as a summit, death, accident or rescue.
+- Hired-staff death counts match exactly between the two tables in every decade shown. However, individual hired records equal 16% of expedition totals in the 1970s and 80% in the 2010s. As a result, the records-based death percentage is about six times the totals-based one in the 1970s and about 25% higher by the 2010s.
+- Expedition totals have limitations of their own: some expeditions contain more individual hired records than their reported totals. Neither denominator accounts for the number of trips or time spent at altitude, so neither calculation establishes which group faces greater underlying risk.
+:::
+
+### [**Steps to Create this Graphic**]{.mark}
+
+#### [1. Load Packages & Setup]{.smallcaps}
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+  if (!require("pacman")) install.packages("pacman")
+  pacman::p_load(
+  tidyverse, ggtext, showtext, scales, glue,
+  ggview, magick, janitor
+)
+})
+
+# Source utility functions
+suppressMessages(
+  source(here::here("R/utils/fonts.R")))
+  source(here::here("R/utils/social_icons.R"))
+  source(here::here("R/themes/base_theme.R"))
+
+### |- figure size ----
+fig_w <- 10
+fig_h <- 7
+fig_dpi <- 320
+
+### |-  fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+text_family <- fonts$text
+cap_family <- fonts$caption
+```
+
+#### [2. Read in the Data]{.smallcaps}
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+
+read_raw <- function(file) {
+  read_csv(
+    here::here("data/MakeoverMonday/2026", file),
+    col_types = cols(.default = col_character()), na = character()
+  )
+}
+
+expeditions_raw <- read_raw("himalayan_expeditions.csv")
+members_raw <- read_raw("himalayan_members.csv")
+```
+
+#### [3. Examine the Data]{.smallcaps}
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(expeditions_raw)
+glimpse(members_raw)
+```
+
+#### [4. Tidy Data]{.smallcaps}
+
+```{r}
+#| label: tidy
+#| warning: false
+
+na_num <- function(x) suppressWarnings(as.numeric(na_if(x, "NA")))
+
+expeditions <- expeditions_raw |>
+  mutate(
+    across(c(year, members, member_deaths, hired_staff, hired_staff_deaths), na_num),
+    decade = year %/% 10 * 10
+  )
+
+members <- members_raw |>
+  mutate(
+    year   = na_num(year),
+    hired  = hired == "TRUE",
+    died   = died == "TRUE",
+    decade = year %/% 10 * 10
+  )
+
+### |- decade ledger: same deaths, two denominators ----
+ledger <- members |>
+  summarise(
+    hired_rows = sum(hired), member_rows = sum(!hired),
+    hired_d = sum(died & hired), member_d = sum(died & !hired),
+    .by = decade
+  ) |>
+  full_join(
+    expeditions |>
+      summarise(
+        hired_tot = sum(hired_staff), member_tot = sum(members),
+        hired_d_tot = sum(hired_staff_deaths), member_d_tot = sum(member_deaths),
+        .by = decade
+      ),
+    by = "decade"
+  ) |>
+  filter(decade >= 1970) |>
+  arrange(decade) |>
+  mutate(
+    hired_pct_rec  = hired_d / hired_rows * 100,
+    hired_pct_tot  = hired_d / hired_tot * 100,
+    member_pct_rec = member_d / member_rows * 100,
+    member_pct_tot = member_d / member_tot * 100,
+    gap_x          = hired_pct_rec / hired_pct_tot, # how much higher the records version looks
+    decade_lab     = if_else(decade == 2010, "2010s*", paste0(decade, "s")),
+    y              = rev(seq_along(decade)) # 1970s on top
+  )
+
+### |- formatted cells ----
+pct1 <- \(x) paste0(number(x, accuracy = 0.1), "%")
+ledger <- ledger |>
+  mutate(
+    lab_deaths = as.character(hired_d),
+    lab_rec    = comma(hired_rows),
+    lab_rpct   = pct1(hired_pct_rec),
+    lab_tot    = comma(hired_tot),
+    lab_tpct   = pct1(hired_pct_tot),
+    lab_mem    = glue("{pct1(member_pct_rec)} / {pct1(member_pct_tot)}")
+  )
+
+### |- layout (x in table units) ----
+show_tracks <- FALSE # dot tracks tested and removed (the % already carry the value)
+track_max <- 18 # shared 0-18% track
+track_w <- 0.95 # track width in x units
+
+x_dec <- 0.00
+x_deaths <- 1.75
+x_rec <- 3.55
+x_rpct <- 4.85
+x_tot <- 6.45
+x_tpct <- 7.75
+x_mem <- 9.22
+grp_a <- c(2.85, 5.55) # "Divided by individual records"
+grp_b <- c(5.75, 8.45) # "Divided by expedition totals"
+y_grp <- 6.20
+y_col <- 5.58
+```
+
+#### [5. Visualization Parameters]{.smallcaps}
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+
+### |- plot aesthetics ----
+colors <- get_theme_colors(
+  palette = list(
+    records = "#722F37",   
+    totals  = "#655C55",      
+    ink     = "#2C2825",
+    muted   = "#72685F",
+    rule    = "#DDD7CC",
+    track   = "#E4DFD6"
+  )
+)
+clrs <- colors$palette
+col_records <- clrs$records
+col_totals <- clrs$totals
+col_ink <- clrs$ink
+col_muted <- clrs$muted
+col_rule <- clrs$rule
+col_track <- clrs$track
+
+### |- titles and caption ----
+title_text <- "The same deaths tell two different stories\nabout Himalayan climbing risk"
+
+subtitle_text <- paste0(
+  "The Himalayan Database lists expedition members individually, but hired staff (such as high-altitude\n",
+  "workers) mainly when something significant happens: a summit, death, accident or rescue. Both of its tables\n",
+  "report the same hired-staff deaths, so dividing them by the individual records gives a higher death share:\n",
+  "about six times as high in the 1970s, about 25% higher by the 2010s. All recorded Nepal Himalaya peaks."
+)
+
+limit_text <- paste0(
+  "Expedition totals count all expedition members, and the hired staff who went above base camp.\n",
+  "Neither calculation establishes which group faces greater underlying risk."
+)
+
+note_text <- "*2010s = through spring 2019."
+
+caption_text <- paste0(
+  note_text, "<br>",
+  create_mm_caption(
+    mm_year = 2026,
+    mm_week = 48,
+    source_text = "The Himalayan Database, TidyTuesday 2020 week 39 extract"
+  )
+)
+
+### |- header and cell data ----
+headers <- tibble(
+  x = c(x_deaths, x_rec, x_rpct, x_tot, x_tpct, x_mem),
+  lab = c(
+    "Hired deaths\n(same in both)", "Individual\nrecords", "Deaths as %\nof records",
+    "Reported above\nbase camp", "Deaths as %\nof totals", "Non-hired members'\ndeath %, records / totals"
+  ),
+  col = c(col_ink, col_records, col_records, col_totals, col_totals, col_muted)
+)
+groups <- tibble(
+  x0 = c(grp_a[1], grp_b[1]), x1 = c(grp_a[2], grp_b[2]),
+  lab = c("Divided by individual records", "Divided by expedition totals"),
+  col = c(col_records, col_totals)
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(colors)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    panel.grid = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title = element_blank(),
+    axis.text = element_blank(),
+    legend.position = "none",
+    plot.title = element_text(
+      family = title_family, size = rel(1.72), color = col_ink,
+      lineheight = 1.05, margin = margin(b = 10)
+    ),
+    plot.subtitle = element_text(
+      family = text_family, size = rel(0.78), color = col_muted,
+      lineheight = 1.3, margin = margin(b = 6)
+    ),
+    plot.caption = element_textbox_simple(
+      family = cap_family, size = rel(0.45), color = col_muted,
+      lineheight = 1.3, margin = margin(t = 12), width = unit(1, "npc")
+    ),
+    plot.margin = margin(16, 24, 12, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### [6. Plot]{.smallcaps}
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- main plot ----
+p <- ggplot(ledger) +
+  geom_text(
+    data = groups, aes(x = (x0 + x1) / 2, y = y_grp, label = lab, color = I(col)),
+    family = text_family, fontface = "bold", size = 3.9, vjust = 0
+  ) +
+  geom_segment(data = groups, aes(
+    x = x0, xend = x1, y = y_grp - 0.08, yend = y_grp - 0.08,
+    color = I(col)
+  ), linewidth = 0.5) +
+  geom_text(
+    data = headers, aes(x = x, y = y_col, label = lab, color = I(col)),
+    family = text_family, size = 3.2, lineheight = 0.95, vjust = 0
+  ) +
+  geom_segment(aes(x = -0.1, xend = 10.0, y = y - 0.5, yend = y - 0.5), color = col_rule, linewidth = 0.3) +
+  geom_text(aes(x = x_dec, y = y, label = decade_lab),
+    family = text_family,
+    fontface = "bold", size = 4.4, hjust = 0, color = col_ink
+  ) +
+  geom_text(aes(x = x_deaths, y = y, label = lab_deaths),
+    family = text_family,
+    fontface = "bold", size = 5.6, color = col_ink
+  ) +
+  geom_text(aes(x = x_rec, y = y, label = lab_rec),
+    family = text_family,
+    fontface = "bold", size = 4.8, color = col_records
+  ) +
+  geom_text(aes(x = x_rpct, y = y + if (show_tracks) 0.12 else 0, label = lab_rpct),
+    family = text_family, fontface = "bold", size = 4.8, color = col_records
+  ) +
+  geom_text(aes(x = x_tot, y = y, label = lab_tot),
+    family = text_family,
+    fontface = "bold", size = 4.8, color = col_totals
+  ) +
+  geom_text(aes(x = x_tpct, y = y + if (show_tracks) 0.12 else 0, label = lab_tpct),
+    family = text_family, fontface = "bold", size = 4.8, color = col_totals
+  ) +
+  geom_text(aes(x = x_mem, y = y, label = lab_mem),
+    family = text_family,
+    size = 3.7, color = col_muted
+  ) +
+  annotate("text",
+    x = -0.1, y = 0.10, label = limit_text, hjust = 0, vjust = 0.5, family = text_family,
+    size = 3.5, color = col_ink, lineheight = 1.2
+  ) +
+  scale_x_continuous(limits = c(-0.1, 10.0), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(-0.25, 6.65), expand = c(0, 0)) +
+  coord_cartesian(clip = "off") +
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+
+if (show_tracks) {
+  tracks <- ledger |>
+    select(y, hired_pct_rec, hired_pct_tot) |>
+    pivot_longer(-y, names_to = "calc", values_to = "pct") |>
+    mutate(
+      x0  = if_else(calc == "hired_pct_rec", x_rpct, x_tpct) - track_w / 2,
+      col = if_else(calc == "hired_pct_rec", col_records, col_totals)
+    )
+  p <- p +
+    geom_segment(
+      data = tracks, aes(x = x0, xend = x0 + track_w, y = y - 0.24, yend = y - 0.24),
+      color = col_track, linewidth = 1.3, lineend = "round"
+    ) +
+    geom_point(
+      data = tracks, aes(x = x0 + pct / track_max * track_w, y = y - 0.24, color = I(col)),
+      size = 2.1
+    ) +
+    annotate("text",
+      x = (grp_a[1] + grp_b[2]) / 2, y = 0.36,
+      label = "Dots sit on one shared 0 to 18% track", family = text_family,
+      size = 2.9, color = col_muted
+    )
+}
+```
+
+#### [7. Save]{.smallcaps}
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "MakeoverMonday", "2026", "mm_2026_48.png")
+thumb_path <- here::here("data_visualizations", "MakeoverMonday", "2026", "thumbnails", "mm_2026_48.png")
+
+# Full-size version, for the QMD figure
+save_ggplot(
+  plot = p,
+  file = main_path,
+  width = fig_w, height = fig_h,
+  units = "in", dpi = 320,
+)
+
+# Reduced-size thumbnail
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### [8. Reproduce]{.smallcaps}
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r, echo = FALSE}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in `r create_link(project_file, repo_file)`. The full site is in the `r create_link("poncest/personal-website repository", repo_main)`.
+
+The checks behind every number in the chart and this post are in `r create_link("mm_2026_48_decision_record.R", "https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_48/decisions/mm_2026_48_decision_record.R")`.
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+**Primary Data (Makeover Monday):** 1.
+Makeover Monday `r current_year` Week `r current_week`: `r create_link("Himalayan Mountaineering (1905 to 2019)", mm_page)`. Files: `himalayan_peaks.csv` (468 peaks), `himalayan_expeditions.csv` (10,364 expeditions) and `himalayan_members.csv` (76,519 expedition participations, not unique people).
+- Deaths reconcile between the two tables: 788 member and 318 hired-staff deaths in both. Participation does not: 15,731 individual hired records against 28,780 hired staff in the expedition totals.
+- `expedition_id` is not unique (KANG10101 is both a 1910 and a 2010 expedition), so expeditions are keyed by ID and year.
+- Data run through spring 2019: every 2019 expedition is a spring expedition.
+
+**Source Data:** 2.
+The Himalayan Database, `r create_link("TidyTuesday 2020 week 39 extract", "https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-09-22")` curated by Alex Cookson.
+- The database records biographical details for all members listed on the permit, and for hired staff when there are significant events such as a summit, death, accident or rescue (`r create_link("The Himalayan Database", "https://www.himalayandatabase.com/")`).
+- In the extract, `hired_staff` counts hired staff who went above base camp; `members` counts expedition members.
+
+**Original Visualization:** 3.
+Alex Cookson (2020), `r create_link("How dangerous is climbing Mount Everest?", source_article)`: a line chart of annual deaths on Everest expeditions, 1921 to 2019, labelling the 1922 avalanche, the 1996 blizzard and the 2014 avalanche. Its labelled totals reproduce from the data (7, 15 and 17, and 11 in 2019). All 7 deaths in 1922 and all 17 in 2014 were hired staff.
+
+**Related work:** 4.
+- Largent E. Is it ethical to hire sherpas when climbing Mount Everest? BMJ 2014;349:g5113 (objective hazards behind most Sherpa deaths).
+- Dodge RE et al. Updates to mortality on Mount Everest: 1921 to 2024. J Physiol 2026 (mortality above base camp fell from 1.4% to 0.7%).
+- Salisbury R, Hawley E, Bierling B. The Himalaya by the Numbers, 2nd ed. (2021), which computes mortality with above-base-camp counts of hired personnel.
+- The recording practice is documented by the database itself; this post shows its consequence for a common calculation, not a new discovery about the data.
+
+**Analysis frame:**
+- Scope: all recorded Nepal Himalaya peaks, by decade, 1970s to 2010s. The 1950s and 1960s hold only 9 and 10 hired deaths and are left out; the same pattern holds there.
+- Two calculations on the same deaths: hired deaths divided by individual hired records, and hired deaths divided by hired staff in the expedition totals.
+- Checks: the gap between the two calculations held in every decade after leaving out Everest, dropping 1996, 2014 and 2015, dropping each decade's expedition with the most hired deaths, and dropping 104 expeditions whose counts disagree between tables.
+- Claim limits: these are crude percentages, not exposure-adjusted rates; neither count includes trips or time at altitude. The expedition totals have gaps of their own (76 expeditions list more individual hired records than their total). Under individual records hired staff look more likely to die than members, and under expedition totals less likely, in all five decades across all peaks, but not when Everest is left out, so the chart claims neither ranking.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
