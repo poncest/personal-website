@@ -1,0 +1,214 @@
+---
+title: "OCTID: Primary Endpoint Strategies in Late-Stage Oncology"
+subtitle: "OCTID Intelligence Briefing 01: how active Phase 3 and Phase 2/3 cancer trials register their primary endpoints, and how that differs by indication and sponsor type"
+description: "An intelligence briefing on primary endpoint strategies across 2,391 active late-stage oncology trials, with validated classifications and reproducible analysis."
+date: "2026-12-03"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+    orcid: "0000-0003-4457-1633"
+citation:
+  url: "https://stevenponce.netlify.app/projects/standalone_visualizations/sa_2026-12-03.html"
+categories: ["Standalone Visualization", "Pharma & Healthcare", "2026"]
+tags: ["oncology", "clinical-trials", "clinicaltrials-gov", "endpoints", "clinical-development", "competitive-intelligence", "reproducible-research", "R", "d3", "netlify", "2026"]
+image: "thumbnails/sa_2026-12-03.png"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+editor_options:
+  chunk_output_type: inline
+execute:
+  freeze: true
+  eval: false
+editor:
+  markdown:
+    wrap: 72
+---
+
+::: {.callout-note appearance="simple"}
+## Read the intelligence briefing
+
+**→ [OCTID Intelligence Briefing 01: Primary-endpoint strategies in
+late-stage oncology](https://octid.netlify.app/)**
+
+This page explains the question, the findings, their limits, and how
+the project was built.
+
+← [Back to Steven Ponce's Data Visualization
+Portfolio](https://stevenponce.netlify.app/)
+:::
+
+**How do the registered primary endpoints of late-stage oncology trials
+differ by cancer type and by who sponsors the trial?**
+
+I built OCTID, an editorial intelligence product on public
+ClinicalTrials.gov data: a guided briefing, an indication atlas and a
+full evidence and methods layer. It covers 2,391 active interventional
+Phase 3 and Phase 2/3 cancer treatment trials in a fixed registry
+snapshot taken on 28 November 2026.
+
+**The central finding:** industry and non-commercial oncology trials use
+different primary-endpoint strategies, even after accounting for tumour
+mix. **The central limitation:** these are registered endpoints of
+active trials, not results, and clinical setting (adjuvant versus
+advanced disease) was not classified, so the contrast describes what
+sponsors register, not why.
+
+**Project at a glance**
+
+|  |  |
+|----|----|
+| **Duration** | November–December 2026 |
+| **Role** | Analysis, classification and validation, editorial design, implementation |
+| **Deliverable** | Intelligence briefing, indication atlas, and evidence and methods (static site) |
+| **Tools** | R, ellmer (Claude Sonnet 5.5 for part of the trial classification), HTML/CSS/JavaScript with D3, Playwright (automated checks), Netlify |
+| **Data** | ClinicalTrials.gov API v2, snapshot of 28 November 2026 |
+| **Live briefing** | [octid.netlify.app](https://octid.netlify.app/) |
+| **Code and data** | [github.com/poncest/octid](https://github.com/poncest/octid) |
+
+------------------------------------------------------------------------
+
+## [1. The question and why it matters]{.smallcaps}
+
+Endpoint strategy is one of the most consequential design choices in a
+late-stage trial, and discussions of it are often framed as overall
+survival (OS) versus progression-free survival (PFS). That framing
+leaves out a large part of the landscape, and comparisons between
+sponsors are easy to get wrong: a sponsor's apparent preference can
+simply reflect the tumour types it studies.
+
+The goal was a briefing that clinical development, portfolio strategy
+and competitive intelligence readers can agree or disagree with: a
+small number of defensible findings, each with its denominator, its
+caveats and a path to the evidence behind it.
+
+------------------------------------------------------------------------
+
+## [2. What the registry shows]{.smallcaps}
+
+**Beyond OS and PFS.** OS and/or PFS are identified in 57.3% of trials;
+847 trials (35.4%) register neither but another classified primary
+endpoint, and disease-free, event-free or relapse-free survival cover
+444 of them. A further 7.3% have no classified primary endpoint.
+
+**Endpoint profiles differ by indication.** OS leads in pancreatic,
+oesophageal and biliary cancer; PFS in CLL, myeloma and ovarian cancer;
+alternative time-to-event endpoints in ALL and bladder cancer. Breast,
+lung and gastric cancer are mixed.
+
+**Sponsor type matters beyond tumour mix.** In standardised shares
+across 1,949 single-tumour trials, industry-led studies were 17.2
+percentage points more likely to register PFS without OS and 10.3
+points more likely to register both OS and PFS; non-commercial trials
+were 19.9 points more likely to use alternative time-to-event endpoints.
+Non-commercial trials are not one profile: cooperative groups and
+academic centres share the alternative time-to-event emphasis but
+differ from each other.
+
+------------------------------------------------------------------------
+
+## [3. What the data cannot tell us]{.smallcaps}
+
+The briefing describes registered primary endpoints of active trials in
+one snapshot. Four limitations govern its interpretation:
+
+- **Registered endpoints, not results.** The analysis says what trials
+  intend to measure, not what they found or how good they are.
+- **Clinical setting was not classified.** Adjuvant and advanced-disease
+  trials were not distinguished, and this remains the leading
+  alternative explanation for the sponsor contrast.
+- **Associations, not motives.** Differences between sponsor types are
+  descriptive; they do not reveal why sponsors choose their endpoints.
+- **An active-trial snapshot.** Completed, terminated and
+  not-yet-recruiting trials are excluded, so the data cannot show trends
+  over time.
+
+The 7.3% of trials with no classified primary endpoint are not evenly
+spread (8.6% of non-commercial versus 2.2% of industry trials,
+standardised), and every exhibit reports its own denominator.
+
+------------------------------------------------------------------------
+
+## [4. How I approached the problem]{.smallcaps}
+
+**Data and cohort**
+
+All 6,595 eligible-status interventional Phase 3 and Phase 2/3 trials
+were retrieved from ClinicalTrials.gov and validated as a fixed
+snapshot. An oncology screen kept 2,700; a hybrid classifier identified
+2,396 cancer treatment trials; five recorded manual overrides gave the
+final cohort of 2,391.
+
+**Classification and validation**
+
+- **Cancer treatment trials:** a hybrid classifier (frozen rules first,
+  an AI model only for cases the rules could not settle; 177 of the
+  final decisions) was chosen under a decision rule fixed before
+  validation. On a fresh validation sample of 150 trials with human-only
+  labels, it reached 95.2% weighted precision and 99.5% recall (99.2%
+  end-to-end recall including retrieval).
+- **Primary endpoints:** frozen rules matched 89.9% of primary measures;
+  a blind check agreed exactly on 46 of 50 random trials, with no OS or
+  PFS errors in 50 random and 30 targeted trials.
+- **Indications and sponsors:** 99.0% of trials were assigned a disease
+  class (blind check 50 of 50; tumour groups 47 of 50), and sponsors were
+  classified by lead sponsor using a documented mapping.
+
+**Three parts, one design system**
+
+1. **Intelligence Briefing 01:** a guided argument in three acts, from
+   the overall landscape to indication and then sponsor type.
+2. **Indication Atlas:** 38 indication groups with 29 profiles, and
+   sponsor comparisons shown only where both sides have at least 15
+   classified trials.
+3. **Evidence and Methods:** cohort construction, classification rules,
+   validation, standardisation, limitations, disclosures and all 24
+   pairwise sponsor-strategy differences.
+
+**How I kept the analysis defensible**
+
+- **Frozen before presentation.** Classifiers, rules and analytical
+  outputs were frozen before any page was designed; the site only
+  presents them.
+- **One path for every number.** An R export serialises the frozen
+  outputs with 85 reconciliation checks, and the site build refuses to
+  run if any file differs from the export manifest.
+- **Reproducible in public.** Following only its README on a clean copy,
+  I rebuilt the site byte-for-byte, regenerated the export (85 of 85
+  checks, all nine files identical) and reproduced all three validation
+  results. The public repository includes the frozen analytical outputs
+  but not the original raw registry snapshot or the classifier
+  development cache.
+
+OCTID is independent, personal research using public registry data. It
+is not affiliated with or endorsed by any employer and is not clinical,
+regulatory or investment advice.
+
+------------------------------------------------------------------------
+
+## [5. Outcome and reflection]{.smallcaps}
+
+**Outcome**
+
+The result is a static, editorial intelligence product: a briefing that
+makes a single, defensible argument, an atlas for readers who want their
+own indication, and an evidence layer that shows how every number was
+produced. It loads quickly, needs no server, and can be extended with
+future briefings.
+
+**Reflection**
+
+The classifier was the engine, but the intelligence was the product.
+The hardest decisions were about restraint: stopping methodological
+work once it no longer served a pharmaceutical question, and stating
+the sponsor contrast descriptively rather than explaining it.
+
+------------------------------------------------------------------------
+
+## [6. Explore the project]{.smallcaps}
+
+- [Read the intelligence briefing](https://octid.netlify.app/)
+- [Explore the Indication Atlas](https://octid.netlify.app/atlas/)
+- [Evidence and methods](https://octid.netlify.app/evidence/)
+- [View the source code, data and analysis](https://github.com/poncest/octid)
