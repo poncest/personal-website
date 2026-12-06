@@ -1,0 +1,470 @@
+---
+title: "When cancellations outnumbered delays"
+subtitle: "From November 12 to 13, 2026, recorded cancellations of flights within, into or out of the U.S. rose nearly ninefold, while their recorded delays rose 8.5%. All other flights kept recording far more delays than cancellations."
+description: "On November 13, 2026, the day of the nationwide ground stop, flights within, into or out of the U.S. recorded more cancellations than delays: 123 per 100, while all other flights stayed at about 4 to 6. Paired bars compare recorded cancellations and delays on one shared scale across three days. Built in R with ggplot2, ggtext and showtext."
+date: "2026-12-06"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/MakeoverMonday/2026/mm_2026_49.html"
+categories: ["MakeoverMonday", "2026"]
+tags: [
+  "makeover-monday",
+  "bar-chart",
+  "paired-bars",
+  "direct-labeling",
+  "aviation",
+  "flight-cancellations",
+  "flight-delays",
+  "faa-ground-stop",
+  "flightaware",
+  "ratio",
+  "ggtext",
+  "showtext",
+  "2026"
+]
+image: "thumbnails/mm_2026_49.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+```{r}
+#| label: setup-links
+#| include: false
+
+# CENTRALIZED LINK MANAGEMENT
+
+## Weekly inputs (the only lines to edit) ----
+current_year   <- 2026
+current_week   <- 49
+mm_slug        <- "airline-delays-and-cancellations-during-the-u-s-grounding"
+source_article <- "https://www.flightaware.com/miserymap/usall/1796428800"   # SOURCE ARTICLE on the MM page
+data_source    <- "https://www.flightaware.com/live/cancelled"   # DATA SOURCE on the MM page
+
+## Derived (don't edit) ----
+project_id     <- sprintf("mm_%d_%02d", current_year, current_week)
+project_file   <- paste0(project_id, ".qmd")
+mm_page        <- paste0("https://makeovermonday.vercel.app/dataset/", mm_slug)
+chart_original <- sprintf(
+"https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/%d/Week_%02d/original_chart.png", current_year, current_week)
+repo_main      <- "https://github.com/poncest/personal-website/"
+repo_file      <- paste0(
+  repo_main, "blob/master/data_visualizations/MakeoverMonday/",
+  current_year, "/", project_file
+)
+
+## Helper ----
+create_link <- function(text, url) paste0("[", text, "](", url, ")")
+```
+
+### Original
+
+The original visualization comes from `r create_link("Airline Delays and Cancellations During the U.S. Grounding", source_article)`.
+
+![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_49/original_chart.png)
+
+### Makeover
+
+![Paired horizontal bar chart titled "When cancellations outnumbered delays." Two panels compare recorded flight cancellations (solid bars) with recorded delays (outlined bars) on November 11, 12 and 13, 2026, on one shared scale. Top panel, flights within, into or out of the U.S., in burgundy: 99 cancellations and 3,424 delays on November 11; 1,026 and 6,886 on November 12, noted as New York weather disruptions; and 9,201 and 7,470 on November 13, noted as the nationwide ground stop. Of the six population-day comparisons shown, only the U.S.-related flights on November 13 recorded more cancellations than delays. A right-hand column gives cancellations per 100 recorded delays: 2.9, 14.9 and, in large type, 123.2. Bottom panel, all other flights worldwide, in grey: on the same three dates, cancellations and delays were 796 and 13,027; 698 and 15,657; and 737 and 17,573, respectively. Ratios were 6.1, 4.5 and 4.2 per 100 recorded delays. The ratio compares two counts and is not a cancellation rate. November 14 is excluded because its cancellation count does not match FlightAware's later total. The supplied data do not specify the time zone used to define each day.](mm_2026_49.png){#fig-1}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- On the day of the nationwide ground stop, disruption to U.S.-related flights changed form as well as size: recorded cancellations overtook recorded delays, the only such instance across the three days shown.
+- From November 12 to 13, U.S.-related cancellations rose from 1,026 to 9,201 while delays rose from 6,886 to 7,470. All other flights recorded 4.2 to 6.1 cancellations per 100 delays on each of the three days.
+- The ratio compares two recorded counts, not the probability of cancellation. The supplied aggregates contain no scheduled-flight totals, the available documentation does not establish FlightAware's delay threshold, and whether delayed flights that were subsequently cancelled appear in both counts remains unknown.
+:::
+
+### [**Steps to Create this Graphic**]{.mark}
+
+#### [1. Load Packages & Setup]{.smallcaps}
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+  if (!require("pacman")) install.packages("pacman")
+  pacman::p_load(
+  tidyverse, ggtext, showtext, scales, glue,
+  ggview, magick, janitor
+)
+})
+
+# Source utility functions
+suppressMessages(
+  source(here::here("R/utils/fonts.R")))
+  source(here::here("R/utils/social_icons.R"))
+  source(here::here("R/themes/base_theme.R"))
+
+### |- figure size ----
+fig_w <- 10
+fig_h <- 7
+fig_dpi <- 320
+
+### |-  fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+text_family  <- fonts$text
+title_size   <- 30
+```
+
+#### [2. Read in the Data]{.smallcaps}
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+
+## Excel workbook: only the Aggregates sheet carries the totals this chart uses.
+## Typed read (dates, counts); no NA tokens are involved. Column names, size
+## and the absence of blanks are guarded in the decision record.
+agg_raw <- readxl::read_excel(
+  here::here("data/MakeoverMonday/2026/Airline Delays FlightAware.xlsx"),
+  sheet = "Aggregates"
+)
+```
+
+#### [3. Examine the Data]{.smallcaps}
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(agg_raw)
+```
+
+#### [4. Tidy Data]{.smallcaps}
+
+```{r}
+#| label: tidy
+#| warning: false
+
+## "Other flights" = FlightAware's worldwide totals minus its flights within,
+## into or out of the United States. Nov 14 is held out: its cancellations do
+## not reconcile with FlightAware's later count (decision record, section 5).
+agg <- agg_raw |>
+  set_names(c("day", "delay_all", "delay_us", "cancel_all", "cancel_us")) |>
+  mutate(
+    day          = as.Date(day),
+    delay_other  = delay_all - delay_us,
+    cancel_other = cancel_all - cancel_us
+  ) |>
+  filter(day <= as.Date("2026-11-13"))
+
+disrupt <- agg |>
+  select(day, cancel_us, delay_us, cancel_other, delay_other) |>
+  pivot_longer(-day, names_to = c("measure", "pop"), names_sep = "_", values_to = "n") |>
+  pivot_wider(names_from = measure, values_from = n) |>
+  mutate(
+    per100 = 100 * cancel / delay,
+    day_lab = format(day, "Nov %d"),
+    event = case_when( # U.S. events: shown in the U.S. panel only
+      pop == "us" & day == as.Date("2026-11-12") ~ "New York weather disruptions",
+      pop == "us" & day == as.Date("2026-11-13") ~ "Nationwide ground stop",
+      .default = ""
+    )
+  )
+
+### |- layout: one shared count scale; two populations at 55:45 ----
+x_ratio  <- 20600                 # fixed ratio column
+x_day    <- -400                  # day labels, right-aligned to the left of zero
+us_y     <- c(10.0, 8.8, 7.6)     # Nov 11 / 12 / 13
+other_y  <- c(5.0, 4.05, 3.1)
+y_head_us    <- 11.05
+y_head_other <- 6.0
+
+disrupt <- disrupt |>
+  arrange(pop, day) |>
+  mutate(
+    row_y = if_else(pop == "us", us_y[match(day, sort(unique(day)))],
+      other_y[match(day, sort(unique(day)))]
+    ),
+    off = if_else(pop == "us", 0.20, 0.15), # pair offset
+    half = if_else(pop == "us", 0.17, 0.12) # bar half-height (other panel thinner)
+  )
+
+bars <- disrupt |>
+  select(day, pop, row_y, off, half, cancel, delay) |>
+  pivot_longer(c(cancel, delay), names_to = "measure", values_to = "n") |>
+  mutate(
+    y = row_y + if_else(measure == "cancel", off, -off),
+    ymin = y - half, ymax = y + half
+  )
+
+### |- reader-facing numbers (built from the data) ----
+us13 <- disrupt |> filter(pop == "us", day == as.Date("2026-11-13"))
+first_pair <- disrupt |> filter(pop == "us", day == min(day))
+bars <- bars |>
+  mutate(lab = case_when(
+    pop == "us" & day == min(day) & measure == "cancel" ~ as.character(glue("{comma(n)} cancellations")),
+    pop == "us" & day == min(day) & measure == "delay" ~ as.character(glue("{comma(n)} delays")),
+    .default = comma(n)
+  ))
+ratios <- disrupt |>
+  mutate(
+    lab   = number(per100, accuracy = 0.1),
+    focal = pop == "us" & day == as.Date("2026-11-13")
+  )
+```
+
+#### [5. Visualization Parameters]{.smallcaps}
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    us    = "#722F37",   
+    other = "#7A7068"    
+  )
+)
+col_ink    <- clrs$title
+col_label  <- clrs$label
+col_second <- clrs$caption
+col_bg     <- clrs$background
+col_us     <- clrs$palette$us
+col_other  <- clrs$palette$other
+pop_mark   <- c(us = col_us, other = col_other)
+pop_text   <- c(us = col_us, other = col_label) 
+
+### |- titles and caption ----
+title_text <- "When cancellations outnumbered delays"
+
+us12 <- disrupt |> filter(pop == "us", day == as.Date("2026-11-12"))
+delay_rise <- number(100 * (us13$delay / us12$delay - 1), accuracy = 0.1)   # 8.5
+
+subtitle_text <- glue(
+  "From November 12 to 13, 2026, recorded cancellations of flights within, into or out of the U.S. rose nearly\n",
+  "ninefold, while their recorded delays rose {delay_rise}%. All other flights kept recording far more delays than cancellations."
+)
+
+caption_note <- paste0(
+  "Right column compares recorded cancellations with recorded delays, not scheduled flights: the supplied aggregate data ",
+  "contain no scheduled-flight totals.<br>",
+  "November 14 is excluded: its cancellation count differs from FlightAware's later reported total.<br>",
+  "The time zone used to define each day is not specified in the supplied data. ",
+  "Event notes: FAA statements and contemporary reports."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_mm_caption(
+    mm_year = 2026,
+    mm_week = 49,
+    source_text = "FlightAware"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      family = title_family, size = title_size, color = col_ink,
+      margin = margin(b = 8)
+    ),
+    plot.subtitle = element_text(
+      family = fonts$subtitle, size = 11, color = col_second,
+      lineheight = 1.3, margin = margin(b = 12)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 6.4, color = col_second,
+      lineheight = 1.35, margin = margin(t = 10), width = unit(1, "npc")
+    ),
+    panel.grid = element_blank(),
+    axis.text = element_blank(),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    plot.margin = margin(16, 20, 10, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### [6. Plot]{.smallcaps}
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- main plot ----
+p <- ggplot() +
+  # zero baselines, one per population
+  annotate("segment",
+    x = 0, xend = 0, y = c(min(us_y) - 0.5, min(other_y) - 0.4),
+    yend = c(max(us_y) + 0.5, max(other_y) + 0.4), color = col_second, linewidth = 0.3
+  ) +
+  # bars: solid = cancellations, outlined = delays (never nested)
+  geom_rect(
+    data = bars,
+    aes(
+      xmin = 0, xmax = n, ymin = ymin, ymax = ymax,
+      fill = I(if_else(measure == "cancel", pop_mark[pop], col_bg)),
+      color = I(pop_mark[pop])
+    ),
+    linewidth = 0.55
+  ) +
+  geom_text(
+    data = bars,
+    aes(x = n + 180, y = y, label = lab, color = I(pop_text[pop])),
+    family = text_family, size = 3.3, hjust = 0
+  ) +
+  # day labels and short event notes
+  geom_text(
+    data = disrupt, aes(x = x_day, y = row_y + if_else(event == "", 0, 0.14), label = day_lab),
+    family = text_family, fontface = "bold", size = 3.9, hjust = 1, color = col_ink
+  ) +
+  geom_text(
+    data = filter(disrupt, event != ""), aes(x = x_day, y = row_y - 0.20, label = event),
+    family = text_family, size = 2.9, hjust = 1, color = col_second
+  ) +
+  # population headings
+  annotate("text",
+    x = x_day - 5000, y = y_head_us, label = "Flights within, into or out of the U.S.",
+    family = text_family, fontface = "bold", size = 4.3, hjust = 0, color = col_us
+  ) +
+  annotate("text",
+    x = x_day - 5000, y = y_head_other, label = "All other flights worldwide",
+    family = text_family, fontface = "bold", size = 4.3, hjust = 0, color = col_label
+  ) +
+  # ratio column
+  annotate("text",
+    x = x_ratio, y = y_head_us, label = "Cancellations per\n100 recorded delays",
+    family = text_family, size = 3.3, hjust = 0, lineheight = 0.95, color = col_second
+  ) +
+  geom_text(
+    data = filter(ratios, !focal), aes(x = x_ratio, y = row_y, label = lab, color = I(pop_text[pop])),
+    family = text_family, size = 4.4, hjust = 0
+  ) +
+  geom_text(
+    data = filter(ratios, focal), aes(x = x_ratio, y = row_y, label = lab),
+    family = text_family, fontface = "bold", size = 8, hjust = 0, color = col_us
+  ) +
+  scale_x_continuous(limits = c(x_day - 5100, 25000), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(2.6, 11.4), expand = c(0, 0)) +
+  coord_cartesian(clip = "off") +
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+
+```
+
+#### [7. Save]{.smallcaps}
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "MakeoverMonday", "2026", "mm_2026_49.png")
+thumb_path <- here::here("data_visualizations", "MakeoverMonday", "2026", "thumbnails", "mm_2026_49.png")
+
+# Full-size version, for the QMD figure
+save_ggplot(
+  plot = p,
+  file = main_path,
+  width = fig_w, height = fig_h,
+  units = "in", dpi = fig_dpi
+)
+
+# Reduced-size thumbnail
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### [8. Reproduce]{.smallcaps}
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r, echo = FALSE}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in `r create_link(project_file, repo_file)`. The full site is in the `r create_link("poncest/personal-website repository", repo_main)`.
+
+The checks behind every number in the chart and this post are in `r create_link("mm_2026_49_decision_record.R", "https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_49/decisions/mm_2026_49_decision_record.R")`.
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+**Primary Data (Makeover Monday):** 1.
+Makeover Monday `r current_year` Week `r current_week`: `r create_link("Airline Delays and Cancellations During the U.S. Grounding", mm_page)`. One Excel workbook, four sheets: `Aggregates` (daily totals, November 11 to 14), `By Airline` (399 rows), `By Origin Airport` and `By Destination Airport` (400 rows each). The chart uses `Aggregates` only.
+- The detailed sheets list about 100 entities per day, ranked by cancellations, so they capture most cancellations but only 25% to 58% of delays; they were used for diagnostics, not for the chart.
+- Both airport sheets label their airport column `Airline`.
+- November 14 does not reconcile: the workbook holds 2,336 U.S.-related cancellations against the 6,686 FlightAware later reported for that Saturday (`r create_link("AeroCorner, citing FlightAware", "https://aerocorner.com/news/faa-ground-stop-recovery-sunday-cancellations/")`). It is excluded from the chart.
+
+**Source Data:** 2.
+`r create_link("FlightAware", "https://www.flightaware.com/live/cancelled")`: daily counts of delays and cancellations, worldwide and for flights within, into or out of the United States.
+- "Other flights" in the chart are FlightAware's worldwide totals minus its U.S.-related totals.
+- The workbook does not state the time zone that defines each day, or FlightAware's delay threshold. A FlightAware staff reply describes delays as roughly 15 minutes behind schedule, without confirming it (`r create_link("FlightAware discussion forum", "https://discussions.flightaware.com/t/flightxml3-flightcancellationstatistic-data-issue/20364")`).
+
+**Original Visualization:** 3.
+FlightAware's `r create_link("MiseryMap", source_article)`: an operational dashboard combining a U.S. map of airport donuts, route lines, a weather layer, a per-airport bar list and a timeline. The snapshot shows December 4, 2026, 5 to 9 p.m., with Chicago O'Hare selected: 660 delays and 10 cancellations. The URL's timestamp (December 5, 00:00 UTC) is 7 p.m. Eastern, the playhead's position. Its figures cover a different period and grain from the workbook and cannot be reproduced from it.
+
+**Event context:** 4.
+- November 12: storms prompted FAA ground stops at LaGuardia and JFK and a ground delay program at Newark (`r create_link("Travel Tourister", "https://www.traveltourister.com/?p=14361")`).
+- November 13: a wind ground stop at LaGuardia from 8:28 a.m. ET (`r create_link("AeroCorner", "https://aerocorner.com/news/laguardia-ground-stop-wind-noreaster-november-13/")`); then a nationwide ground stop from about 3:30 p.m. ET after a telecommunications failure, lifted after more than four hours (`r create_link("FAA", "https://www.faa.gov/newsroom/nationwide-ground-stop-questions-and-answers")`).
+- The FAA reports that operators canceled about 12,462 flights after the failure, including 9,082 by major airlines, and that not all cancellations were directly caused by the ground stop. This is a different measure from the workbook's daily counts and is not reconciled with them.
+
+**Analysis frame:**
+- Scope: November 11 to 13, 2026; daily totals for two populations, flights within, into or out of the U.S. and all other flights.
+- Measure: recorded cancellations per 100 recorded delays. U.S.-related flights: 2.9, 14.9 and 123.2; other flights: 6.1, 4.5 and 4.2. November 13 is the only population-day where cancellations exceeded delays (9,201 against 7,470).
+- From November 12 to 13, U.S.-related cancellations rose 9.0 times while delays rose 8.5%.
+- November 11 and 12 are not a baseline: November 12 had its own New York weather disruptions.
+- Claim limits: a ratio of two counts, not a cancellation rate; the aggregates contain no scheduled-flight totals. Whether a flight delayed and then cancelled appears in both counts is unknown. The chart describes recorded counts and does not attribute them to the ground stop.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
+
