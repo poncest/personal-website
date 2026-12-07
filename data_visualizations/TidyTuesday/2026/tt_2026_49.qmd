@@ -1,0 +1,480 @@
+---
+title: "The alphabet in the shelter rankings"
+subtitle: "In Wagopedia's compilation of Best Friends' 2025 U.S. state rankings, all eight groups sharing a reported gap or upper bound are in alphabetical order. No-kill gap: how many more dogs and cats shelters would need to save for every shelter in the state to reach a 90% save rate."
+description: "All eight groups of entries sharing a reported no-kill gap or upper bound in Wagopedia's compilation of Best Friends' 2025 state rankings are in alphabetical order, covering 21 of 51 entries. Ties, bounds and rank positions are traced across all 51 entries and 38 reported gap categories. Built in R with ggplot2, ggtext and showtext."
+date: "2026-12-07"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_49.html"
+categories: ["TidyTuesday", "2026"]
+tags: [
+  "TidyTuesday",
+  "Typography",
+  "Editorial Design",
+  "Rankings",
+  "Ties",
+  "Data Literacy",
+  "Measurement",
+  "Data Provenance",
+  "Animal Welfare",
+  "Animal Shelters",
+  "ggtext",
+  "showtext",
+  "2026"
+]
+image: "thumbnails/tt_2026_49.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+![Editorial typographic graphic titled The alphabet in the shelter rankings, showing Wagopedia's compilation of Best Friends Animal Society's 2025 U.S. state rankings by no-kill gap: the additional dogs and cats shelters would need to save for every shelter to reach a 90% save rate. It opens with rank 39 Oklahoma and rank 40 Tennessee, both at 9,700. Eight panels list every group of entries sharing a reported gap or upper bound, each entry with a large initial: 0 (Delaware, New Hampshire, Rhode Island, Vermont), under 50 (Idaho, Montana, North Dakota, Wyoming), 200, 600, 700, 1,200, 2,000 and 9,700. In all eight groups the entries are in alphabetical order. A strip of 51 equal-width rank cells shows that 21 of 51 entries share a value, so 51 ranks map to 38 reported gap categories; an index lists the other 30, from Maine (100) to Texas (78,800).](tt_2026_49.png){#fig-1}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- Oklahoma and Tennessee hold different ranks despite sharing a reported gap of 9,700. The reported figures alone cannot explain why one ranks ahead of the other.
+- 21 of 51 entries fall into eight shared gap categories, and in all eight the entries are listed alphabetically. Best Friends' release gives the same order; the rank numbers are Wagopedia's. The other 30 entries have unique reported gaps.
+- Shared rounded estimates and the "under 50" bound need not mean equal underlying gaps, and the publisher may hold unrounded figures. The chart shows the limits of the reported numbers; it does not show that the rankings are wrong.
+:::
+
+### [**Steps to Create this Graphic**]{.mark}
+
+#### [1. Load Packages & Setup]{.smallcaps}
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+#| cache: false
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(
+    tidyverse, ggtext, showtext, scales, glue, ggview,
+    ragg, magick
+    )
+})
+
+# Source utility functions
+suppressMessages(source(here::here("R/utils/fonts.R")))
+source(here::here("R/utils/social_icons.R"))
+source(here::here("R/utils/image_utils.R"))
+source(here::here("R/themes/base_theme.R"))
+```
+
+#### [2. Read in the Data]{.smallcaps}
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+#| cache: false
+
+### |- figure settings ----
+fig_w    <- 10
+fig_h    <- 11
+fig_dpi  <- 320
+
+### |- fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+title_size   <- 30
+
+
+## 2. READ IN THE DATA ----
+
+## Every field as character, no NA tokens. Convert types in TIDY.
+tt_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-12-08/"
+shelter_raw <- read_csv(paste0(tt_url, "shelter_lifesaving.csv"),
+  col_types = cols(.default = col_character()), na = character(), show_col_types = FALSE
+)
+```
+
+#### [3. Examine the Data]{.smallcaps}
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+## 3. EXAMINING THE DATA ----
+glimpse(shelter_raw)
+```
+
+#### [4. Tidy Data]{.smallcaps}
+
+```{r}
+#| label: tidy
+#| warning: false
+
+### |- one row per entry, with the kind of shared value ----
+shelter <- shelter_raw |>
+  mutate(
+    rank  = as.integer(rank),
+    gap   = as.integer(gap),
+    bound = gap_is_upper_bound == "True"
+  ) |>
+  add_count(gap, name = "n_same") |>
+  mutate(
+    kind = case_when(
+      gap == 0 ~ "zero", # every shelter in the state at 90% or above
+      bound ~ "bound", # published as "<50": a shared bound, values may differ
+      n_same > 1 ~ "equal", # the same published (rounded) estimate
+      TRUE ~ "unique"
+    ),
+    gap_lab = if_else(bound, "<50", comma(gap)),
+    initial = str_sub(state, 1, 1)
+  ) |>
+  arrange(rank)
+
+### |- reader-facing counts ----
+n_entries <- nrow(shelter)
+n_values <- n_distinct(shelter$gap)
+n_shared <- sum(shelter$kind != "unique")
+n_unique <- n_entries - n_shared
+n_groups <- n_distinct(shelter$gap[shelter$kind != "unique"])
+n_shared_states <- sum(shelter$kind != "unique" & shelter$state != "District of Columbia")
+n_groups_word <- c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[n_groups]
+
+### |- the eight shared groups, in published rank order ----
+groups <- shelter |>
+  filter(kind != "unique") |>
+  mutate(g = dense_rank(gap)) |>
+  group_by(g) |>
+  mutate(i = row_number()) |>
+  ungroup()
+
+### |- lead example ----
+lead <- groups |> filter(g == max(g))
+
+### |- strip: 51 equal rank cells; tied ranks touch, a gap separates values ----
+cell_w <- 90 / n_entries
+strip <- shelter |>
+  mutate(
+    x0 = 5 + (rank - 1) * cell_w,
+    x1 = x0 + cell_w,
+    new_value = gap != lag(gap, default = -1L),
+    x0 = if_else(new_value & rank > 1, x0 + 0.22, x0)
+  )
+bound_block <- strip |>
+  filter(kind == "bound") |>
+  summarise(x0 = min(x0), x1 = max(x1))
+# faint dividers inside connected runs, so each rank position stays visible
+dividers <- strip |>
+  filter(!new_value) |>
+  select(x = x0, kind)
+
+### |- index of the unique entries (5 columns) ----
+idx <- shelter |>
+  filter(kind == "unique") |>
+  mutate(
+    k = row_number() - 1,
+    col = k %/% 6,
+    row = k %% 6,
+    label = glue("{rank}  {state}  {gap_lab}")
+  )
+```
+
+#### [5. Visualization Parameters]{.smallcaps}
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+#| cache: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    accent  = "#722F37",
+    context = "#C9C4BA",
+    mark    = "#7A7068"
+  )
+)
+col_ink <- clrs$title
+col_label <- clrs$label
+col_second <- clrs$caption
+col_accent <- clrs$palette$accent
+col_context <- clrs$palette$context
+col_bg <- clrs$background
+kind_col <- c(zero = col_ink, bound = col_ink, equal = col_accent, unique = col_context)
+
+### |- layout (y runs 0-120 on the canvas) ----
+panel_x <- c(5, 28, 51, 74)
+panel_top <- c(93, 62)
+line_h <- 4.4
+groups <- groups |>
+  mutate(
+    px = panel_x[(g - 1) %% 4 + 1],
+    hy = panel_top[(g - 1) %/% 4 + 1],
+    y  = hy - if_else(hy == panel_top[1], 5.8, 3.4) - i * line_h
+  )
+heads <- groups |>
+  distinct(g, px, hy, gap_lab, kind) |>
+  mutate(head_lab = if_else(kind == "bound", "under 50", gap_lab))
+bound_panel <- heads |> filter(kind == "bound")
+
+### |- titles and caption ----
+title_text <- "The alphabet in the shelter rankings"
+
+subtitle_text <- glue(
+  "In Wagopedia's compilation of Best Friends' 2025 U.S. state rankings,<br>all {n_groups_word} groups sharing a reported gap or upper bound are in alphabetical order.<br>",
+  "<span style='color:{col_label}'>No-kill gap: how many more dogs and cats shelters would need to save ",
+  "for every shelter in the state to reach a 90% save rate.</span>"
+)
+
+lead_note <- glue("both {lead$gap_lab[1]}")
+lead_sub <- "additional dogs and cats to save, each"
+group_head <- glue("The pattern repeats in all {n_groups_word} shared categories")
+group_note <- "Each group is shown in its rank order, smallest gap first; the alphabetical order is already in the source list."
+zero_note <- "every shelter at 90% or above"
+bound_note <- "exact gaps unknown"
+equal_note <- "burgundy: the same reported estimate"
+strip_head <- glue("{n_shared} of {n_entries} entries share a reported gap or upper bound")
+strip_note <- glue("Each rank has the same width, regardless of gap size. Connected cells share a reported gap or bound: {n_entries} ranks, {n_values} reported gap categories.")
+index_head <- glue("The other {n_unique} entries have unique reported gaps")
+
+caption_note <- glue(
+  "A shared reported estimate or bound does not mean equal underlying gaps. {n_shared} entries = {n_shared_states} states and DC.<br>",
+  "Ranks 1 to {n_entries} are Wagopedia's numbering of Best Friends' ordered list, smallest gap first. Best Friends names the four no-kill states separately.<br>",
+  "Reported gaps are approximate; more than 80% of shelters have current data, the rest are estimated (Best Friends)."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_social_caption(
+    tt_year = 2026,
+    tt_week = 49,
+    source_text = "Best Friends Animal Society via Wagopedia and TidyTuesday"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      face = "bold", family = title_family, size = title_size,
+      color = col_ink, margin = margin(b = 8)
+    ),
+    plot.subtitle = element_textbox_simple(
+      family = fonts$subtitle, size = 11.5, color = col_second,
+      lineheight = 1.3, margin = margin(b = 6)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 6.6, color = col_second,
+      lineheight = 1.35, margin = margin(t = 8)
+    ),
+    axis.text = element_blank(),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    plot.margin = margin(14, 20, 8, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### [6. Plot]{.smallcaps}
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- main plot ----
+p <- ggplot() +
+  # Lead example
+  annotate("text",
+    x = 5, y = c(115.5, 107.5), hjust = 0,
+    label = glue("{lead$rank}  {lead$state}"),
+    family = fonts$title_1, fontface = "bold", size = 11, color = col_ink
+  ) +
+  annotate("segment", x = 46, xend = 46, y = 104.5, yend = 118.5, color = col_accent, linewidth = 0.9) +
+  annotate("text",
+    x = 48.5, y = 113, hjust = 0, label = lead_note,
+    family = fonts$title_1, fontface = "bold", size = 9, color = col_accent
+  ) +
+  annotate("text",
+    x = 48.7, y = 107.6, hjust = 0, label = lead_sub,
+    family = fonts$text, size = 3.6, color = col_label
+  ) +
+  # Eight shared groups
+  annotate("text",
+    x = 5, y = 101.8, hjust = 0, label = group_head,
+    family = fonts$text, fontface = "bold", size = 4.6, color = col_ink
+  ) +
+  annotate("text",
+    x = 5, y = 98.4, hjust = 0, label = group_note,
+    family = fonts$text, size = 3, color = col_second
+  ) +
+  annotate("text",
+    x = 95, y = 101.8, hjust = 1, label = equal_note,
+    family = fonts$text, size = 3.3, color = col_accent
+  ) +
+  annotate("rect",
+    xmin = bound_panel$px - 1.2, xmax = bound_panel$px + 20.8,
+    ymin = bound_panel$hy - 5.8 - 4.6 * line_h, ymax = bound_panel$hy + 3,
+    fill = NA, color = col_ink, linetype = "22", linewidth = 0.35
+  ) +
+  geom_text(
+    data = heads, aes(px, hy, label = head_lab, color = kind), hjust = 0,
+    family = fonts$title_1, fontface = "bold", size = 7.5
+  ) +
+  geom_text(
+    data = filter(heads, kind == "zero"), aes(px, hy - 3.6), label = zero_note, hjust = 0,
+    family = fonts$text, size = 3, color = col_second
+  ) +
+  geom_text(
+    data = filter(heads, kind == "bound"), aes(px, hy - 3.6), label = bound_note, hjust = 0,
+    family = fonts$text, size = 3, color = col_second
+  ) +
+  geom_text(
+    data = groups, aes(px + 1.7, y, label = initial, color = kind),
+    family = fonts$title_1, fontface = "bold", size = 7.5
+  ) +
+  geom_text(
+    data = groups, aes(px + 5, y, label = glue("{rank}  {state}")), hjust = 0,
+    family = fonts$text, size = 3.6, color = col_ink
+  ) +
+  # Rank strip
+  annotate("text",
+    x = 5, y = 37.5, hjust = 0, label = strip_head,
+    family = fonts$text, fontface = "bold", size = 4.6, color = col_ink
+  ) +
+  annotate("text",
+    x = 5, y = 34.3, hjust = 0, label = strip_note,
+    family = fonts$text, size = 3, color = col_second
+  ) +
+  annotate("rect",
+    xmin = strip$x0, xmax = strip$x1, ymin = 26.5, ymax = 31.5,
+    fill = if_else(strip$kind == "bound", col_bg, kind_col[strip$kind]), color = NA
+  ) +
+  annotate("rect",
+    xmin = bound_block$x0, xmax = bound_block$x1, ymin = 26.5, ymax = 31.5,
+    fill = NA, color = col_ink, linetype = "22", linewidth = 0.35
+  ) +
+  annotate("segment",
+    x = dividers$x, xend = dividers$x, y = 26.5, yend = 31.5,
+    color = if_else(dividers$kind == "bound", col_context, col_bg), alpha = 0.55, linewidth = 0.3
+  ) +
+  annotate("text",
+    x = 5 + (c(1, 10, 20, 30, 40, n_entries) - 0.5) * cell_w, y = 24.7,
+    label = c(1, 10, 20, 30, 40, n_entries), family = fonts$text, size = 2.8, color = col_second
+  ) +
+  # Index of unique entries
+  annotate("text",
+    x = 5, y = 20.6, hjust = 0, label = index_head,
+    family = fonts$text, fontface = "bold", size = 3.6, color = col_ink
+  ) +
+  geom_text(
+    data = idx, aes(5 + col * 18, 17.4 - row * 2.6, label = label), hjust = 0,
+    family = fonts$text, size = 2.9, color = col_second
+  ) +
+  # Scales
+  scale_color_manual(values = kind_col, guide = "none") +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 120), expand = FALSE, clip = "off") +
+  # Labs
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+```
+
+#### [7. Save]{.smallcaps}
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "TidyTuesday", "2026", "tt_2026_49.png")
+thumb_path <- here::here("data_visualizations", "TidyTuesday", "2026", "thumbnails", "tt_2026_49.png")
+
+# Full-size version, for the QMD figure
+ggview::save_ggplot(plot = p, file   = main_path, width  = fig_w,
+    height = fig_h, units  = "in", dpi = fig_dpi)
+
+# Reduced-size thumbnail, for the YAML `image:` field
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+
+#### [8. Reproduce]{.smallcaps}
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`tt_2026_49.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/TidyTuesday/2026/tt_2026_49.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+```{r}
+#| label: references-setup
+#| include: false
+current_year <- 2026
+current_week <- 49
+create_link <- function(text, url) sprintf("[%s](%s)", text, url)
+```
+
+::: {.callout-tip collapse="true"}
+##### References
+
+**Primary Data (TidyTuesday):** 1. TidyTuesday `r current_year` Week `r current_week`: `r create_link("Shelter lifesaving by state in 2025", "https://github.com/rfordatascience/tidytuesday/tree/main/data/2026/2026-12-08")`, curated by `r create_link("Moe Kahok (Wagopedia) and Saikushal185", "https://github.com/Saikushal185")`. - One table of 51 entries (50 states and DC): rank, reported no-kill gap, an upper-bound flag, share of the U.S. gap, no-kill status and, for 5 states, a published save rate. - The curation script renames Wagopedia's columns and drops the column with the published text ("<50", "1,200"); the upper-bound flag carries the same information. Source dataset: `r create_link("Wagopedia, Shelter Lifesaving by State, 2025", "https://doi.org/10.5281/zenodo.24297214")` (CC BY 4.0).
+
+**Source Data:** 2. Best Friends Animal Society, `r create_link("New Data Reveals State Rankings in Saving Dogs and Cats in Shelters", "https://bestfriends.org/who-we-are/media/new-data-reveals-state-rankings-saving-dogs-and-cats-shelters")` (April 2, 2026; read 2026-12-07). - The release lists states without numbers, smallest gap first, and names the four no-kill states separately; ranks 1 to 51 are Wagopedia's numbering, per `r create_link("Wagopedia's article", "https://wagopedia.com/research/shelter-lifesaving-by-state/")`. - Within each shared value, the release lists states in the same alphabetical order as the TidyTuesday file. - Gaps are approximate (rounded, four published as "<50"); more than 80% of shelters have current data, and the rest are estimated. 3. Best Friends `r create_link("map methodology", "https://bestfriends.org/no-kill/animal-shelter-statistics/map-methodology")`: a shelter's gap is non-live outcomes minus 10% of live intakes; any 12 consecutive months within the past 24 count as current data, so "2025" is not strictly the calendar year.
+
+**Analysis:** Every published share reproduces as the state gap divided by the published national total of 396,000; the state rows sum to 395,200 (rounding, not adjusted). The file holds 38 distinct reported values: 21 entries (20 states and DC) share a value in 8 groups (0, under 50 and six equal rounded estimates), and all 8 groups are in alphabetical order. A comparison of state gaps with the shortfall implied by statewide save rates was tested and dropped: gross and net intake conventions could not be reconciled, and state intake is not published for most states. Checks and figures: `r create_link("decision record", "https://github.com/poncest/tidytuesday/tree/main/2026/Week_49/decisions")`.
+
+**Claim limits:** A shared rounded estimate or shared bound does not mean equal underlying gaps, and Best Friends may hold unrounded figures. The chart describes the order of the reported list; it makes no claim about how ranks were assigned or that any rank is wrong. The no-kill gap counts additional saves needed to reach a 90% save rate in every shelter; it is not a count of deaths or a measure of shelter quality.
+
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
