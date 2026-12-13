@@ -1,0 +1,416 @@
+---
+title: "Humor was the biggest divide in New Year's resolution tweets"
+subtitle: "5,002 tweets about New Year's resolutions, December 21, 2014 to January 2, 2015. Each dot is one of ten resolution categories: its share of tweets classified female (across) and male (up)."
+description: "In 5,002 New Year's resolution tweets, Humor showed the largest gap between gender classifications: 25.5% of tweets classified male versus 14.8% classified female; seven of ten categories differed by under 1.5 points. An equal-share scatter compares each category's share within each classification. Built in R with ggplot2, ggtext and showtext."
+date: "2026-12-13"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/MakeoverMonday/2026/mm_2026_50.html"
+categories: ["MakeoverMonday", "2026"]
+tags: [
+  "makeover-monday",
+  "scatter-plot",
+  "equal-share-line",
+  "new-years-resolutions",
+  "twitter",
+  "text-classification",
+  "gender-classification",
+  "percentage-points",
+  "annotation",
+  "ggtext",
+  "showtext",
+  "editorial-design",
+  "2026"
+]
+image: "thumbnails/mm_2026_50.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+```{r}
+#| label: setup-links
+#| include: false
+
+# CENTRALIZED LINK MANAGEMENT
+
+## Weekly inputs (the only lines to edit) ----
+current_year   <- 2026
+current_week   <- 50
+mm_slug        <- "new-year-s-resolution"
+source_article <- "https://www.kaggle.com/datasets/andrewmvd/new-years-resolutions/data"   # SOURCE ARTICLE on the MM page
+data_source    <- "https://www.kaggle.com/datasets/andrewmvd/new-years-resolutions/data"   # DATA SOURCE on the MM page
+
+## Derived (don't edit) ----
+project_id     <- sprintf("mm_%d_%02d", current_year, current_week)
+project_file   <- paste0(project_id, ".qmd")
+mm_page        <- paste0("https://makeovermonday.vercel.app/dataset/", mm_slug)
+chart_original <- sprintf(
+"https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/%d/Week_%02d/original_chart.png", current_year, current_week)
+repo_main      <- "https://github.com/poncest/personal-website/"
+repo_file      <- paste0(
+  repo_main, "blob/master/data_visualizations/MakeoverMonday/",
+  current_year, "/", project_file
+)
+
+## Helper ----
+create_link <- function(text, url) paste0("[", text, "](", url, ")")
+```
+
+### Original
+
+The original visualization comes from `r create_link("Airline Delays and Cancellations During the U.S. Grounding", source_article)`.
+
+![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_50/original_chart.png)
+
+### Makeover
+
+![Scatter plot of ten New Year's resolution categories from 5,002 tweets posted December 21, 2014, to January 2, 2015. Each dot places a category by its share of tweets classified female (horizontal axis) and its share of tweets classified male (vertical axis); a diagonal line marks equal shares. Humor, highlighted in burgundy, sits furthest above the line: 25.5% of tweets classified male versus 14.8% of tweets classified female, a gap of 10.7 percentage points. Personal growth (7.1 points) and health and fitness (3.9 points) sit below the line, with larger shares among tweets classified female. The other seven categories sit close to the line, each differing by less than 1.5 points; three of them overlap near 2%. Gender and category are as classified in the dataset; how they were assigned is not documented.](mm_2026_50.png){#fig-1} 
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- The resolution mix was similar across the two gender classifications, with the differences concentrated in three categories rather than spread across the mix.
+- The Humor gap (95% confidence interval: 8.5 to 12.9 percentage points) exceeded every gap produced by 10,000 random reshuffles of the gender labels. It held before and after December 31, after excluding retweets, and when excluding any single day (10.1 to 11.6 points).
+- Gender and category were assigned through an undocumented classification process. The chart therefore describes how these tweets were classified, not how men and women make resolutions.
+:::
+
+### [**Steps to Create this Graphic**]{.mark}
+
+#### [1. Load Packages & Setup]{.smallcaps}
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+  if (!require("pacman")) install.packages("pacman")
+  pacman::p_load(
+  tidyverse, ggtext, showtext, scales, glue,
+  ggview, magick, janitor
+)
+})
+
+# Source utility functions
+suppressMessages(
+  source(here::here("R/utils/fonts.R")))
+  source(here::here("R/utils/social_icons.R"))
+  source(here::here("R/themes/base_theme.R"))
+
+### |- figure size ----
+fig_w    <- 10
+fig_h    <- 9.2         
+fig_dpi  <- 320
+
+### |-  fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+text_family  <- fonts$text
+title_size   <- 26
+```
+
+#### [2. Read in the Data]{.smallcaps}
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+
+## Every field as character, no NA tokens. tweet_id is unusable (Excel export,
+raw_data <- read_csv(
+  here::here("data/MakeoverMonday/2026/New_Year_Resolutions.csv"),
+  col_types = cols(.default = col_character()), na = character(), show_col_types = FALSE
+)
+```
+
+#### [3. Examine the Data]{.smallcaps}
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(raw_data)
+```
+
+#### [4. Tidy Data]{.smallcaps}
+
+```{r}
+#| label: tidy
+#| warning: false
+
+## Share of each category WITHIN each gender classification (denominator =
+## all tweets in that classification).
+cat_short <- c(
+  "Personal Growth" = "Personal growth", "Health & Fitness" = "Health & fitness",
+  "Humor" = "Humor", "Recreation & Leisure" = "Recreation & leisure",
+  "Family/Friends/Relationships" = "Family & relationships", "Finance" = "Finance",
+  "Career" = "Career", "Time Management/Organization" = "Time management",
+  "Education/Training" = "Education", "Philanthropic" = "Philanthropic"
+)
+
+n_class <- raw_data |> count(gender)
+
+shares <- raw_data |>
+  count(gender, resolution_category) |>
+  mutate(share = 100 * n / sum(n), .by = gender) |>
+  select(resolution_category, gender, share) |>
+  pivot_wider(names_from = gender, values_from = share) |>
+  mutate(
+    cat = unname(cat_short[resolution_category]),
+    gap = male - female,
+    role = case_when(
+      cat == "Humor" ~ "focus",
+      cat %in% c("Personal growth", "Health & fitness") ~ "next",
+      .default = "rest"
+    )
+  )
+
+### |- reader-facing numbers (built from the data) ----
+hum <- filter(shares, role == "focus")
+nxt <- filter(shares, role == "next")
+rest <- filter(shares, role == "rest")
+n_tweets <- nrow(raw_data)
+rest_max <- max(abs(rest$gap))
+rest_cut <- 1.5
+fmt_pp <- function(x) paste0(if_else(x < 0, "\u2212", "+"), number(abs(x), accuracy = 0.1))
+
+hum_lab <- glue(
+  "**Humor**  {fmt_pp(hum$gap)} percentage points<br>",
+  "{number(hum$male, accuracy = 0.1)}% of tweets classified male<br>",
+  "{number(hum$female, accuracy = 0.1)}% of tweets classified female"
+)
+nxt <- nxt |> mutate(lab = glue("{cat}  {fmt_pp(gap)} points"))
+num_word <- c("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
+## near-coincident dots near 2% (no jitter): name them in the label instead
+near2 <- rest |> filter(abs(female - 2) < 0.5, abs(male - 2) < 0.6)
+rest_lab <- glue(
+  "{num_word[nrow(rest)]} other categories differed by less\n",
+  "than {rest_cut} points each ({str_to_lower(num_word[nrow(near2)])} overlap near 2%)"
+)
+```
+
+#### [5. Visualization Parameters]{.smallcaps}
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    accent  = "#722F37",
+    mark    = "#7A7068",
+    context = "#B9B2A8"
+  )
+)
+col_ink <- clrs$title
+col_label <- clrs$label
+col_second <- clrs$caption
+col_accent <- clrs$palette$accent
+col_mark <- clrs$palette$mark
+col_context <- clrs$palette$context
+role_col <- c(focus = col_accent, `next` = col_mark, rest = col_context)
+
+### |- titles and caption ----
+title_text <- "Humor was the biggest divide in New Year's resolution tweets"
+
+subtitle_text <- glue(
+  "{comma(n_tweets)} tweets about New Year's resolutions, December 21, 2014 to January 2, 2015.\n",
+  "Each dot is one of {str_to_lower(num_word[nrow(shares)])} resolution categories: its share of tweets classified female (across) and male (up)."
+)
+
+caption_note <- glue(
+  "Gaps are in percentage points: the share among tweets classified male minus the share among tweets classified female. ",
+  "Shares are within each classification ({comma(n_class$n[n_class$gender == 'female'])} tweets classified female, ",
+  "{comma(n_class$n[n_class$gender == 'male'])} classified male). Gender and resolution category are as classified ",
+  "in the dataset; how they were assigned is not documented."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_mm_caption(
+    mm_year = 2026,
+    mm_week = 50,
+    source_text = "CrowdFlower 'Data for Everyone' via Kaggle"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      family = title_family, size = title_size, color = col_ink,
+      margin = margin(b = 8)
+    ),
+    plot.subtitle = element_text(
+      family = fonts$subtitle, size = 11.5, color = col_second,
+      lineheight = 1.3, margin = margin(b = 14)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 7, color = col_second,
+      lineheight = 1.35, margin = margin(t = 12), width = unit(1, "npc")
+    ),
+    panel.grid = element_blank(),
+    axis.ticks = element_blank(),
+    axis.text = element_text(family = text_family, size = 9.5, color = col_second),
+    axis.title.x = element_text(family = text_family, size = 10.5, color = col_label, face = "plain", margin = margin(t = 8)),
+    axis.title.y = element_text(family = text_family, size = 10.5, color = col_label, face = "plain", margin = margin(r = 8)),
+    plot.margin = margin(16, 20, 10, 20) # the title guard reads l + r from here: keep in sync
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### [6. Plot]{.smallcaps}
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- layout constants ----
+ax_max  <- 42    
+x_max   <- 56    
+diag_lx <- 37.5  
+
+### |- main plot ----
+p <- ggplot(shares, aes(female, male)) +
+  # equal-share line
+  annotate("segment", x = 0, y = 0, xend = ax_max, yend = ax_max, color = col_mark, linewidth = 0.45) +
+  annotate("text",
+    x = diag_lx - 0.6, y = diag_lx + 0.6, label = "Equal shares", angle = 45,
+    family = text_family, size = 3.4, color = col_label, hjust = 0.5, vjust = 0
+  ) +
+  # vertical gap from the line: the difference in percentage points
+  geom_segment(
+    data = filter(shares, role != "rest"),
+    aes(xend = female, yend = female, color = I(role_col[role])), linewidth = 0.5
+  ) +
+  geom_point(
+    data = filter(shares, role != "rest"), aes(color = I(role_col[role])), size = 3.6
+  ) +
+  geom_point( # true positions, no jitter; outline keeps near-coincident dots countable
+    data = rest, aes(fill = I(col_context)), shape = 21, size = 2.8, stroke = 0.7, color = clrs$background
+  ) +
+  # labels
+  geom_richtext(
+    data = hum, aes(label = hum_lab), hjust = 1, nudge_x = -0.9,
+    family = text_family, size = 3.7, color = col_accent, fill = NA, label.color = NA,
+    lineheight = 1.25
+  ) +
+  geom_text(
+    data = nxt, aes(label = lab), hjust = 0, nudge_x = 0.9,
+    family = text_family, size = 3.4, color = col_label
+  ) +
+  annotate("text",
+    x = 10.5, y = 3.2, label = rest_lab, hjust = 0, vjust = 0.5,
+    family = text_family, size = 3.4, color = col_label, lineheight = 1.1
+  ) +
+  # scales
+  scale_x_continuous(limits = c(0, x_max), breaks = seq(0, 40, 10), labels = label_percent(scale = 1), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0, ax_max), breaks = seq(0, 40, 10), labels = label_percent(scale = 1), expand = c(0, 0)) +
+  coord_equal(clip = "off") +
+  labs(
+    x = "Share of tweets classified female",
+    y = "Share of tweets classified male",
+    title = title_text, subtitle = subtitle_text, caption = caption_text
+  )
+```
+
+#### [7. Save]{.smallcaps}
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "MakeoverMonday", "2026", "mm_2026_50.png")
+thumb_path <- here::here("data_visualizations", "MakeoverMonday", "2026", "thumbnails", "mm_2026_50.png")
+
+# Full-size version, for the QMD figure
+save_ggplot(
+  plot = p,
+  file = main_path,
+  width = fig_w, height = fig_h,
+  units = "in", dpi = fig_dpi
+)
+
+# Reduced-size thumbnail
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### [8. Reproduce]{.smallcaps}
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`mm_2026_50.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/MakeoverMonday/2026/mm_2026_50.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+- **Primary data:** CrowdFlower, "Data for Everyone": New Year's resolution tweets, via Kaggle (andrewmvd, "New Year's Resolutions"). The MakeoverMonday file is byte-identical to the Kaggle download (5,002 tweets; the Kaggle page states 5,011).
+- **Source:** MakeoverMonday 2026 Week 50.
+- **Definitions:** shares are within each gender classification (2,490 tweets classified female, 2,512 classified male). Gaps are in percentage points, male-classified share minus female-classified share.
+- **Analysis:** checks behind every figure are in the [decision record](https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_50/decisions/mm_2026_50_decision_record.R).
+- **Claim limits:** how gender and resolution category were assigned, and how tweets were sampled, is not documented. Tweet IDs (stored rounded) and retweet counts (missing for 1,866 rows in one block) were not used.
+
+**Analysis frame:** the Humor gap of 10.7 percentage points has a normal-approximation 95% interval of 8.5 to 12.9. None of 10,000 random reshuffles of the gender labels (seed 50) produced a gap as large; the 99th percentile was 2.6 points.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
