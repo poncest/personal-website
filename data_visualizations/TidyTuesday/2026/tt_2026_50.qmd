@@ -1,0 +1,452 @@
+---
+title: "TIME still names a U.S. president about one year in four. Since 2000, it has only happened in election years."
+subtitle: "Each box represents one year of TIME's Person of the Year selections, arranged in four-year U.S. presidential election cycles. Burgundy: president named in an election year. Grey: named in another year. Light: no president named. Dotted: outside the 1927-2026 record."
+description: "TIME named a sitting U.S. president or that year's election winner in 22% of years from 1927 to 1975 and 25% from 1976 to 2026, but since 2000 only in election years. Each year sits in a four-year election-cycle matrix, matched to American Presidency Project election and term data. Built in R with ggplot2 and ggtext."
+date: "2026-12-14"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_50.html"
+categories: ["TidyTuesday", "2026"]
+tags: [
+  "TidyTuesday",
+  "Matrix Chart",
+  "Unit Chart",
+  "Time Magazine",
+  "Person of the Year",
+  "US Presidents",
+  "Elections",
+  "Base Rate",
+  "Annotation",
+  "ggtext",
+  "showtext",
+  "Data Journalism",
+  "2026"
+]
+image: "thumbnails/tt_2026_50.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+![Matrix chart titled "TIME still names a U.S. president about one year in four. Since 2000, it has only happened in election years." Since 2000, TIME has named the sitting president or the election winner in all 7 election years and in none of the 20 other years. Each box is one year of Person of the Year selections from 1927 to 2026, arranged in rows of four-year U.S. presidential election cycles: the election year, then the three years after. Burgundy boxes mark a president named in an election year, grey boxes a president named in another year, and light boxes no president. From 1927 to 1975 a president was named in 22% of years (11 of 49), including 4 of 12 election years; from 1976 to 2026 in 25% (13 of 51), including 10 of 13 election years. A bracket marks the 7-election run from 2000 to 2024. Data: Wikipedia via TidyTuesday; election and term data from the American Presidency Project.](tt_2026_50.png){#fig-1}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- How often a president gets the title changed little. What changed is the timing: recognition shifted from scattered non-election years toward election years.
+- Presidential recognition in election years increased from 4 of 12 (1927 to 1975) to 10 of 13 (1976 to 2026), while recognition in other years fell from 7 of 37 to 3 of 38. The shift held at every cut point tested between 1952 and 2000, when restricted to sole recipients, and when elections won by a previously named president were excluded.
+- The counts are small: the later period contains only 13 elections. The run of seven includes the shared 2020 selection; counting sole recipients only, the run is five (2000 to 2016). The chart shows a pattern, not its cause.
+:::
+
+### [**Steps to Create this Graphic**]{.mark}
+
+#### [1. Load Packages & Setup]{.smallcaps}
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+#| cache: false
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(
+    tidyverse, ggtext, showtext, scales, glue, ggview,
+    ragg, magick
+    )
+})
+
+# Source utility functions
+suppressMessages(source(here::here("R/utils/fonts.R")))
+source(here::here("R/utils/social_icons.R"))
+source(here::here("R/utils/image_utils.R"))
+source(here::here("R/themes/base_theme.R"))
+```
+
+#### [2. Read in the Data]{.smallcaps}
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+#| cache: false
+
+### |- figure settings ----
+fig_w    <- 10
+fig_h    <- 11.5
+fig_dpi  <- 320
+
+### |- fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+title_size   <- 27
+
+
+## 2. READ IN THE DATA ----
+
+## Every field as character, no NA tokens. Convert types in TIDY.
+tt_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-12-15/"
+poty_raw <- read_csv(paste0(tt_url, "clean_table.csv"),
+  col_types = cols(.default = col_character()), na = character(), show_col_types = FALSE
+)
+## Generated lookup (American Presidency Project, UCSB) -- see the decision record, section 2
+elections <- read_csv(here::here("data/TidyTuesday/2026/tt_2026_50_elections.csv"), show_col_types = FALSE)
+terms <- read_csv(here::here("data/TidyTuesday/2026/tt_2026_50_terms.csv"), show_col_types = FALSE)
+
+```
+
+#### [3. Examine the Data]{.smallcaps}
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+## 3. EXAMINING THE DATA ----
+glimpse(poty_raw)
+```
+
+#### [4. Tidy Data]{.smallcaps}
+
+```{r}
+#| label: tidy
+#| warning: false
+
+### |- individual selections only (group selections never count, by the matching rule) ----
+poty <- poty_raw |> mutate(yr = as.integer(year))
+indiv <- poty |> filter(gender != "Group, idea or object")
+
+### |- one row per year, 1927-2026: was a sitting president or that year's winner named? ----
+pres_in_year <- function(y) terms$president[terms$start <= y & terms$end >= y]
+years <- tibble(yr = 1927:2026) |>
+  mutate(
+    election_year = yr %in% elections$election,
+    eligible      = map(yr, \(y) unique(c(pres_in_year(y), elections$winner[elections$election == y]))),
+    recognized    = map2_lgl(yr, eligible, \(y, el) any(indiv$name[indiv$yr == y] %in% el))
+  )
+
+### |- election-first matrix: 26 four-year rows (1924-2024), 4 positions ----
+cells <- expand_grid(cycle = seq(1924, 2024, 4), pos = 0:3) |>
+  mutate(yr = cycle + pos) |>
+  left_join(years |> select(yr, election_year, recognized), by = "yr") |>
+  mutate(
+    state = case_when(
+      yr < 1927 | yr > 2026 ~ "outside",
+      recognized & election_year ~ "pres_elec",
+      recognized & !election_year ~ "pres_other",
+      TRUE ~ "none"
+    ),
+    era = if_else(cycle < 1976, 1L, 2L),
+    row = (cycle - 1924) / 4
+  )
+
+### |- reader-facing counts ----
+era_ev <- cells |>
+  filter(state != "outside") |>
+  summarise(
+    first = min(yr), last = max(yr), n_yrs = n(),
+    n_rec = sum(state %in% c("pres_elec", "pres_other")),
+    n_el = sum(pos == 0), n_el_rec = sum(state == "pres_elec"),
+    .by = era
+  ) |>
+  mutate(pct = round(100 * n_rec / n_yrs))
+
+### |- the run of elections with the winner named ----
+el_hit <- elections |>
+  mutate(hit = map2_lgl(winner, election, \(w, e) any(indiv$yr == e & indiv$name == w)))
+r <- rle(el_hit$hit)
+run_end <- cumsum(r$lengths)
+runs <- tibble(len = r$lengths, hit = r$values, to = el_hit$election[run_end]) |>
+  mutate(from = to - 4 * (len - 1)) |>
+  filter(hit)
+streak <- runs |> slice_max(len, n = 1, with_ties = FALSE)
+
+### |- since 2000: election vs other years ----
+since <- years |>
+  filter(yr >= streak$from) |>
+  summarise(n = n(), k = sum(recognized), .by = election_year)
+n_other_since <- since$n[!since$election_year]
+k_other_since <- since$k[!since$election_year]
+```
+
+#### [5. Visualization Parameters]{.smallcaps}
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+#| cache: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    accent = "#722F37",
+    mark   = "#7A7068",
+    empty  = "#E6E2DA",
+    unobs  = "#8C847C"
+  )
+)
+
+if (is.null(clrs$label)) clrs$label <- "#655C55"
+clrs$caption    <- "#72685F"
+clrs$background <- "#F5F3EE"
+stopifnot(!is.null(clrs$label))
+
+col_ink    <- clrs$title
+col_label  <- clrs$label
+col_second <- clrs$caption
+col_accent <- clrs$palette$accent
+col_mark   <- clrs$palette$mark
+col_empty  <- clrs$palette$empty
+col_unobs  <- clrs$palette$unobs
+fills <- c(pres_elec = col_accent, pres_other = col_mark, none = col_empty)
+
+### |- layout (data units) ----
+cell_w <- 1.30
+cell_h <- 0.74
+step_x <- 1.42
+cells <- cells |> mutate(x = pos * step_x, y = -row)
+x_right <- max(cells$x) + cell_w / 2
+era_rows <- cells |> summarise(top = max(y) + 0.42, bot = min(y) - 0.42, .by = era)
+sk <- cells |> filter(pos == 0, cycle >= streak$from)
+row_labs <- cells |> distinct(cycle, y)
+
+### |- titles and caption ----
+title_text <- glue(
+  "TIME still names a U.S. president about one year in four.\n",
+  "Since {streak$from}, it has only happened in election years."
+)
+
+subtitle_text <- glue(
+  "Each box represents one year of TIME's Person of the Year selections, arranged in four-year U.S. presidential election cycles.\n",
+  "Burgundy: president named in an election year. Grey: named in another year.\n",
+  "Light: no president named. Dotted: outside the {min(years$yr)}\u2013{max(years$yr)} record."
+)
+
+era_pct <- glue("{era_ev$pct}%")
+era_span <- glue("{era_ev$first}\u2013{era_ev$last}")
+era_def <- "of years had a president named"
+era_n <- glue("{era_ev$n_rec} of {era_ev$n_yrs} years")
+era_el <- glue("Election years: {era_ev$n_el_rec} of {era_ev$n_el}")
+streak_lab <- glue("Every election,\n{streak$from}\u2013{streak$to}\n({streak$len} in a row)")
+since_lab <- glue("Other years since {streak$from}:\n{k_other_since} of {n_other_since}")
+
+caption_note <- paste0(
+  "Counted: the sitting U.S. president or that year's election winner, named alone or shared. ",
+  "Group selections are not counted. Percentages are rounded.<br>",
+  "Elections and terms: American Presidency Project (UCSB)."
+)
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_social_caption(
+    tt_year = 2026,
+    tt_week = 50,
+    source_text = "Wikipedia, Time Person of the Year, via TidyTuesday"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      face = "bold", family = title_family, size = title_size,
+      color = col_ink, lineheight = 1.05, margin = margin(b = 10)
+    ),
+    plot.subtitle = element_text(
+      family = fonts$subtitle, size = 10.5, color = col_second,
+      lineheight = 1.35, margin = margin(b = 6)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 6.6, color = col_second,
+      lineheight = 1.35, margin = margin(t = 10)
+    ),
+    axis.text = element_blank(),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    plot.margin = margin(16, 20, 10, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### [6. Plot]{.smallcaps}
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- main plot ----
+p <- ggplot() +
+  # Observed years
+  geom_tile(
+    data = filter(cells, state != "outside"),
+    aes(x, y, fill = state), width = cell_w, height = cell_h, color = NA
+  ) +
+  # Outside the record: dotted, no fill
+  geom_tile(
+    data = filter(cells, state == "outside"),
+    aes(x, y), width = cell_w * 0.94, height = cell_h * 0.86,
+    fill = NA, color = col_unobs, linetype = "22", linewidth = 0.35
+  ) +
+  # Column headers
+  annotate("text",
+    x = cells$x[1:4], y = 1.05,
+    label = c("Election year", "Year after", "2 years after", "3 years after"),
+    family = fonts$text, size = 3.4, color = c(col_accent, col_label, col_label, col_label),
+    fontface = c("bold", "plain", "plain", "plain")
+  ) +
+  # Row labels
+  geom_text(
+    data = row_labs, aes(x = -cell_w / 2 - 0.12, y = y, label = cycle), hjust = 1,
+    family = fonts$text, size = 2.9, color = col_second
+  ) +
+  # Streak bracket
+  annotate("segment",
+    x = -cell_w / 2 - 0.78, xend = -cell_w / 2 - 0.78,
+    y = max(sk$y) + 0.37, yend = min(sk$y) - 0.37, color = col_accent, linewidth = 0.7
+  ) +
+  annotate("text",
+    x = -cell_w / 2 - 0.92, y = mean(sk$y) + 0.9, label = streak_lab, hjust = 1,
+    family = fonts$text, fontface = "bold", size = 3.2, color = col_accent, lineheight = 1.1
+  ) +
+  annotate("text",
+    x = -cell_w / 2 - 0.92, y = mean(sk$y) - 1.6, label = since_lab, hjust = 1,
+    family = fonts$text, size = 2.9, color = col_label, lineheight = 1.1
+  ) +
+  # Era brackets
+  annotate("segment",
+    x = x_right + 0.3, xend = x_right + 0.3,
+    y = era_rows$top - 0.05, yend = era_rows$bot + 0.05, color = col_label, linewidth = 0.45
+  ) +
+  # Era evidence: period, overall rate (same ink for both eras), definition, counts
+  annotate("text",
+    x = x_right + 0.58, y = (era_rows$top + era_rows$bot) / 2 + 2.6, label = era_span, hjust = 0,
+    family = fonts$text, fontface = "bold", size = 3.6, color = col_ink
+  ) +
+  annotate("text",
+    x = x_right + 0.55, y = (era_rows$top + era_rows$bot) / 2 + 1.05, label = era_pct, hjust = 0,
+    family = title_family, fontface = "bold", size = 15, color = col_ink
+  ) +
+  annotate("text",
+    x = x_right + 0.58, y = (era_rows$top + era_rows$bot) / 2 - 0.45, label = era_def, hjust = 0,
+    family = fonts$text, size = 3.3, color = col_ink
+  ) +
+  annotate("text",
+    x = x_right + 0.58, y = (era_rows$top + era_rows$bot) / 2 - 1.2, label = era_n, hjust = 0,
+    family = fonts$text, size = 3.2, color = col_label
+  ) +
+  annotate("text",
+    x = x_right + 0.58, y = (era_rows$top + era_rows$bot) / 2 - 1.95, label = era_el, hjust = 0,
+    family = fonts$text, fontface = "bold", size = 3.2, color = col_accent
+  ) +
+  # Scales
+  scale_fill_manual(values = fills, guide = "none") +
+  coord_cartesian(
+    xlim = c(-cell_w / 2 - 2.55, x_right + 2.9), ylim = c(min(cells$y) - 0.5, 1.45),
+    expand = FALSE, clip = "off"
+  ) +
+  # Labs
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+```
+
+#### [7. Save]{.smallcaps}
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "TidyTuesday", "2026", "tt_2026_50.png")
+thumb_path <- here::here("data_visualizations", "TidyTuesday", "2026", "thumbnails", "tt_2026_50.png")
+
+# Full-size version, for the QMD figure
+ggview::save_ggplot(plot = p, file   = main_path, width  = fig_w,
+    height = fig_h, units  = "in", dpi = fig_dpi)
+
+# Reduced-size thumbnail, for the YAML `image:` field
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+
+#### [8. Reproduce]{.smallcaps}
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`tt_2026_50.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/TidyTuesday/2026/tt_2026_50.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+**Primary:** Time Person of the Year, Wikipedia (revision of 2026-12-10, as scraped by the TidyTuesday cleaning script). 106 records over 100 years, 1927 to 2026.
+
+**Source:** TidyTuesday 2026 Week 50, curated by Gabriela Palomo-Munoz.
+
+**External election data:** American Presidency Project (UCSB): election winners for the 25 presidential elections from 1928 to 2024 (mandates table) and presidential term years (presidents list), both read 2026-12-14. A generator script in the decision record writes the lookup. Name differences are handled by an explicit alias table (for example "George Bush" to "George H. W. Bush"); no fuzzy matching.
+
+**Analysis:**
+
+- A year counts when a Person of the Year selection names the sitting president or that year's election winner, alone or shared. The matching rule was written down before the join.
+- Group selections are excluded. Shared selections that count: Richard Nixon with Henry Kissinger (1972), Ronald Reagan with Yuri Andropov (1983), Bill Clinton with Ken Starr (1998), Joe Biden with Kamala Harris (2020).
+- In all 25 election years, "the winner was named" and "the sitting president or the winner was named" give the same result.
+- Share of years with a president named: 22% (11 of 49), 1927 to 1975; 25% (13 of 51), 1976 to 2026. Share of those years that were election years: 0.36 rising to 0.77, against 0.25 if timing didn't matter.
+- The later-period rise held at every cut point from 1952 to 2000, under four counting variants (all matches, sole recipients, winners already named excluded, first-time matches only). It also held with the record ending in 2024.
+
+**Claim limits:** small counts (13 elections in the later period); a descriptive pattern with no tested cause; a U.S. lens on a global title. A president counts in any calendar year his term covers. The run of 7 elections depends on counting shared selections.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
