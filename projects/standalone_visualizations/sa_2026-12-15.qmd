@@ -1,0 +1,231 @@
+---
+title: "The Price of Getting Home"
+subtitle: "A preregistered data story: is it harder to fly home to Puerto Rico than it was in the early 2010s?"
+description: "A preregistered data story on flights between the US mainland and Puerto Rico, 2010–2025. The typical inflation-adjusted fare fell 25%, scheduled seats rose 63%, more than twice the US domestic rate, and the year grew somewhat more uneven, mainly in 2024–25. Includes an Evidence and methods page."
+date: "2026-12-15"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+    orcid: "0000-0003-4457-1633"
+citation:
+  url: "https://stevenponce.netlify.app/projects/standalone_visualizations/sa_2026-12-15.html"
+categories: ["Standalone Visualization", "2026"]
+tags: ["d3", "interactive", "data-journalism", "puerto-rico", "airfares", "aviation", "bts", "preregistration", "reproducible-research", "R", "netlify", "2026"]
+image: "thumbnails/sa_2026-12-15.png"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+editor_options:
+  chunk_output_type: inline
+execute:
+  freeze: true
+  eval: false
+editor:
+  markdown:
+    wrap: 72
+---
+
+::: {.callout-note appearance="simple"}
+## Read the data story
+
+**→ [The Price of Getting
+Home](https://price-of-getting-home.netlify.app/)**
+
+This page explains the question, the findings, their limits, and how
+the project was built.
+
+← [Back to Steven Ponce's Data Visualization
+Portfolio](https://stevenponce.netlify.app/)
+:::
+
+**Is it harder to fly home to Puerto Rico than it was in the early
+2010s?**
+
+It is a common premise that it is. I tested it with federal flight
+records from 2010 to 2025: what travellers paid (the US DOT ticket
+survey, DB1B), how many seats airlines scheduled (BTS T-100), and how
+those seats were spread across the year. Four questions, their measures
+and their outcome rules were written down before the two periods were
+compared.
+
+**The central finding:** through mid-2025, the data do not show getting
+home becoming harder on price or access. The typical inflation-adjusted
+fare fell, and it fell on almost every route flown in both periods.
+**The central limitation:** these are market aggregates. They do not
+measure affordability, what any one traveller paid, or whether a seat
+was available on the dates someone needed.
+
+**Project at a glance**
+
+|  |  |
+|----|----|
+| **Duration** | December 2026 |
+| **Role** | Research design and preregistration, analysis and validation, editorial design, implementation |
+| **Deliverable** | Data story and an Evidence and methods page (static site) |
+| **Tools** | R, HTML/CSS/JavaScript with D3, Playwright and axe-core (automated checks), Netlify |
+| **Data** | BTS DB1B (2010 Q1–2025 Q2), BTS T-100 Domestic Segment (2010–2025), BLS CPI-U; retrieved 10–11 December 2026 |
+| **Live story** | [price-of-getting-home.netlify.app](https://price-of-getting-home.netlify.app/) |
+| **Evidence and methods** | [price-of-getting-home.netlify.app/evidence/](https://price-of-getting-home.netlify.app/evidence/) |
+| **Code** | [github.com/poncest/price-of-getting-home-story](https://github.com/poncest/price-of-getting-home-story) |
+
+------------------------------------------------------------------------
+
+## [1. The question and why it matters]{.smallcaps}
+
+For many Puerto Ricans living on the mainland, the cost and timing of
+flights home are a familiar topic. The premise that getting home has
+become harder is easy to state and hard to test. "Harder" can mean
+higher fares, fewer seats, or more dependence on when you travel, and
+those can move in different directions.
+
+So the project asks four separate questions (price, access, timing,
+and whether island-wide gains hide losses at individual airports), and
+answers the overall question with three answers, not one score.
+
+------------------------------------------------------------------------
+
+## [2. What the data show]{.smallcaps}
+
+**The typical fare fell.** After inflation, the typical fare paid on
+mainland-to-Puerto Rico tickets fell 25% island-wide, from \$249 in
+2010–12 to \$186 in mid-2022 to mid-2025, and it was lower at each of
+the three airports. A supplementary check compared each route with itself:
+the fare was lower on 58 of 59 routes flown in both periods. Those routes carried 94% and
+93% of the sampled passengers flying from the mainland to Puerto Rico
+in the two periods.
+
+**Airlines scheduled far more seats.** Scheduled seats a year rose 63%
+(about 4.3 to 7.0 million), more than twice the growth rate of US
+domestic scheduled seats (+28%). Nonstop service reached a median of
+30.5 mainland airports a month, up from 19.
+
+**The year grew somewhat more uneven.** The gap between the busiest and
+leanest months widened from 43% to 49% of an average month, while the
+US domestic gap did not widen. The widening rests mainly on 2024–25.
+Every month still gained seats island-wide, and the typical fare was
+lower in every season.
+
+**All three airports shared in the gains on price and seats.** No
+airport saw its typical fare rise or its yearly scheduled seats fall.
+Ponce had fewer seats in September and October than in the early 2010s.
+
+------------------------------------------------------------------------
+
+## [3. What the data cannot tell us]{.smallcaps}
+
+Lower typical fares and more scheduled seats do not mean that every
+traveller found it easier to get home. The analysis does not measure:
+
+- **Affordability.** Fares are adjusted for inflation, not compared with
+  income.
+- **The cost of a whole trip.** What any one traveller paid, fares
+  quoted at booking, and bag and seat fees.
+- **A seat when you need it.** Scheduled seats are not seats for sale on
+  a given date or at a given price; holiday weeks and single days are
+  not measured.
+- **Fares after mid-2025.** A change in the federal fare survey in July
+  2025 means later fares are not compared with earlier ones.
+- **The journey itself.** Connections, delays and cancellations are not
+  measured, and no airline is reported separately.
+- **Why things changed.** The analysis describes changes between two
+  periods; it does not establish causes.
+
+------------------------------------------------------------------------
+
+## [4. How I approached the problem]{.smallcaps}
+
+**Validate before analysing**
+
+Every file was registered with checksums. Coverage, completeness and
+fare-floor sensitivity were checked before any comparison. The July 2025
+change in the fare survey could not be shown to be comparable with the
+earlier series, so fares stop at mid-2025 rather than joining two
+different surveys.
+
+**Preregistration**
+
+The questions, three-year comparison windows, owner-defined size bands
+and outcome rules were frozen before the two periods were compared. The
+preregistration states its own limit: it is not fully data-blind,
+because an earlier data-quality review had reported some extremes of
+the fixed-route diagnostics before certain cut-offs were set. Outcomes
+are descriptive classifications (supported, limited support, not
+supported, insufficient evidence), not significance tests.
+
+**Supplementary checks**
+
+An outside review asked whether the findings rested on route mix,
+industry-wide growth or a temporary calendar shift. Three checks were
+specified in a separate frozen plan and run once: the same routes in
+both periods, a US domestic benchmark, and month-by-month seats with a
+persistence check. They changed how results are described, not any
+preregistered outcome.
+
+**Sensitivity**
+
+The island-wide answer to the overall price question stays at *limited
+support*. It holds under 8 of 9 preregistered cut-off sets, and the
+fixed-route evidence behind it is directional and depends on which
+routes pass screening. The story reports that rather than the stronger
+reading.
+
+**Disclosure and verification**
+
+- Fare statistics are published only at the level cleared in a
+  documented review: no route-level fares and no single route's change.
+- The same-route check is shown as counts only.
+- Every number on the site comes from an R export with an independent
+  re-derivation.
+- The shareable build is checked against an explicit list of files and
+  values, so anything unexpected stops it.
+- Automated tests cover data fidelity, layout at four widths, keyboard
+  and touch access, and automated accessibility checks against WCAG 2.2
+  A/AA rules (axe-core). These test what can be automated; they do not by
+  themselves establish full WCAG conformance.
+
+The Price of Getting Home is independent personal research using public
+government data. It is not affiliated with or endorsed by any employer.
+
+------------------------------------------------------------------------
+
+## [5. Outcome and reflection]{.smallcaps}
+
+**Outcome**
+
+A static data story that answers four preregistered questions in the
+order a sceptical reader would ask them, with an Evidence and methods
+page that shows every formal outcome, the supplementary checks, the
+sensitivity results and how to cite the work.
+
+**Reflection**
+
+The first decision was what "harder" should mean. A single difficulty
+score would have hidden more than it showed, so price, access and timing
+were defined and judged separately, with the outcome rules written down
+before the two periods were compared.
+
+The second was to test my own assumptions rather than the premise
+alone. When an outside review asked whether the results rested on route
+mix, industry-wide growth or a temporary calendar shift, I added three
+supplementary checks, pre-specified and capped, and accepted in advance
+that they might add nothing.
+
+They changed the story's direction. The editorial turning point had
+been seasonality, until the checks showed that the widening was recent
+and that every month still gained seats. The turn moved to the same-route
+evidence, and the timing answer became "no clear evidence of greater
+difficulty".
+
+What did not change were the preregistered outcomes. The island-wide
+*limited support* result stayed visible, the supplementary checks are
+labelled as such, and the route evidence is published as counts only.
+That cost some narrative force and kept the record honest.
+
+------------------------------------------------------------------------
+
+## [6. Explore the project]{.smallcaps}
+
+- [Read the data story](https://price-of-getting-home.netlify.app/)
+- [Evidence and methods](https://price-of-getting-home.netlify.app/evidence/)
+- [View the source code and analysis record](https://github.com/poncest/price-of-getting-home-story)
