@@ -145,6 +145,16 @@ format:
             skip.textContent = "Skip to content";
             document.body.insertBefore(skip, document.body.firstChild);
           })();
+          // Code menu (audit F3): Quarto's Show All / Hide All handler expects the
+          // code right inside <details>, but the copy button adds a wrapper, so it
+          // matches nothing. Open or close every folded block here.
+          [["quarto-show-all-code", true], ["quarto-hide-all-code", false]].forEach(function (item) {
+            var btn = document.getElementById(item[0]);
+            if (!btn) return;
+            btn.addEventListener("click", function () {
+              document.querySelectorAll("details.code-fold").forEach(function (d) { d.open = item[1]; });
+            });
+          });
           // The "cite as" entry is a single item with role="listitem" but no
           // list around it; drop the role.
           document.querySelectorAll(".quarto-appendix-citeas[role='listitem']").forEach(function (el) {
