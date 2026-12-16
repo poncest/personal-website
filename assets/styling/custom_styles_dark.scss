@@ -436,6 +436,29 @@ main .key-takeaways li + li {
     outline-offset: 2px;
 }
 
+// Skip link (audit F2): first Tab stop on every page, off screen until
+// focused, then on top of the navbar.
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    background-color: $surface;
+    color: $link-color;
+    font-weight: 600;
+    transform: translateY(-200%);
+}
+.skip-link:focus {
+    transform: none;
+}
+main#quarto-document-content {
+    scroll-margin-top: 6.5rem;    // keep the page title clear of the fixed navbar
+}
+main#quarto-document-content:focus {
+    outline: none;
+}
+
 // Listing cards: the link wraps the card, so ring the card itself, drawn
 // inside its edge (audit F1).
 a.quarto-grid-link:focus-visible {

@@ -132,6 +132,19 @@ format:
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
             });
           });
+          // Skip link (audit F2): first Tab stop on every page. Added here because
+          // Quarto places body includes after the navbar. The main content takes
+          // focus, so the next Tab continues from there.
+          (function () {
+            var main = document.getElementById("quarto-document-content");
+            if (!main) return;
+            if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+            var skip = document.createElement("a");
+            skip.className = "skip-link";
+            skip.href = "#quarto-document-content";
+            skip.textContent = "Skip to content";
+            document.body.insertBefore(skip, document.body.firstChild);
+          })();
           // The "cite as" entry is a single item with role="listitem" but no
           // list around it; drop the role.
           document.querySelectorAll(".quarto-appendix-citeas[role='listitem']").forEach(function (el) {
