@@ -436,17 +436,54 @@ main .key-takeaways li + li {
     outline-offset: 2px;
 }
 
+// Listing cards: the link wraps the card, so ring the card itself, drawn
+// inside its edge (audit F1).
+a.quarto-grid-link:focus-visible {
+    outline: none;
+}
+a.quarto-grid-link:focus-visible > .quarto-grid-item.card {
+    outline: 2px solid $link-color;
+    outline-offset: -2px;
+}
+
+// Navbar links: Bootstrap swaps the outline for a faint glow, and the active
+// page's underline hides even that (audit F1).
+.navbar .nav-link:focus-visible {
+    outline: 2px solid $link-color;
+    outline-offset: -2px;
+}
+
+// Phone menu button: ring for keyboard focus only, not after a tap (audit F1).
+.navbar .navbar-toggler:focus {
+    box-shadow: none;
+}
+.navbar .navbar-toggler:focus-visible {
+    outline: 2px solid $link-color;
+    outline-offset: 2px;
+}
+
+// Code copy button: Quarto shows its icon on mouse hover only, so keyboard
+// focus ringed an empty box. Show the icon on focus too (audit F1).
+.code-copy-button:focus-visible > .bi::before {
+    content: "\f290";    // bootstrap-icons clipboard
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    background-image: none;
+    color: $link-color;
+    line-height: 1;
+}
+// The citation block's copy button had no positioned parent and sat behind
+// the navbar; anchor it to its own block.
+.quarto-appendix-bibtex {
+    position: relative;
+}
+
 // MOTION (Polish batch)
 // Native smooth scrolling only for visitors who haven't asked for reduced
 // motion (replaces Quarto's smooth-scroll script, which ignores the setting).
 @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
-}
-
-// Cards clip outlines (overflow: hidden), so draw the ring inside the card.
-.quarto-grid-item.card:has(a:focus-visible) {
-    outline: 2px solid $link-color;
-    outline-offset: -2px;
 }
 
 // OVERFLOW (Polish batch)
