@@ -181,6 +181,20 @@ Ponce, Steven. 2026. <span>“The Price of Getting Home.”</span> December
 
 
 
+<style>
+/* Audit F9: briefing buttons and screenshot. Theme variables cover light and dark;
+   dark mode needs dark text on the rose button, as on the homepage. */
+.octid-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.25rem 0 1.25rem; }
+.octid-actions .btn { border-radius: 4px; }
+body.quarto-dark .octid-actions .btn-primary {
+  --bs-btn-color: #1a0f0e;
+  --bs-btn-hover-color: #1a0f0e;
+  --bs-btn-active-color: #1a0f0e;
+}
+.octid-shot { margin: 1.5rem 0 2rem; }
+.octid-shot img { border: 1px solid var(--bs-border-color); border-radius: 4px; }
+.octid-shot figcaption { margin-top: 0.5rem; }
+</style>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -191,7 +205,10 @@ Ponce, Steven. 2026. <span>“The Price of Getting Home.”</span> December
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>→ <a href="https://octid.netlify.app/">OCTID Intelligence Briefing 01: Primary-endpoint strategies in late-stage oncology</a></strong></p>
+<div class="octid-actions">
+  <a class="btn btn-primary" href="https://octid.netlify.app/">Open Intelligence Briefing 01</a>
+  <a class="btn btn-outline-primary" href="https://github.com/poncest/octid">View the code on GitHub</a>
+</div>
 <p>This page explains the question, the findings, their limits, and how the project was built.</p>
 <p>← <a href="https://stevenponce.netlify.app/">Back to Steven Ponce’s Data Visualization Portfolio</a></p>
 </div>
@@ -199,6 +216,10 @@ Ponce, Steven. 2026. <span>“The Price of Getting Home.”</span> December
 <p><strong>How do the registered primary endpoints of late-stage oncology trials differ by cancer type and by who sponsors the trial?</strong></p>
 <p>I built OCTID, an editorial intelligence product on public ClinicalTrials.gov data: a guided briefing, an indication atlas and a full evidence and methods layer. It covers 2,391 active interventional Phase 3 and Phase 2/3 cancer treatment trials in a fixed registry snapshot taken on 28 November 2026.</p>
 <p><strong>The central finding:</strong> industry and non-commercial oncology trials use different primary-endpoint strategies, even after accounting for tumour mix. <strong>The central limitation:</strong> these are registered endpoints of active trials, not results, and clinical setting (adjuvant versus advanced disease) was not classified, so the contrast describes what sponsors register, not why.</p>
+<figure class="figure octid-shot">
+  <a href="https://octid.netlify.app/"><img class="img-fluid figure-img" src="https://stevenponce.netlify.app/projects/standalone_visualizations/sa_2026-12-03_briefing.png" width="2240" height="1024" alt="Dot-and-interval chart from Intelligence Briefing 01: difference in standardised share of trials, industry minus non-commercial, in percentage points with 95% bootstrap intervals. Industry trials more often register PFS without OS (+17.2) and both OS and PFS (+10.3). Non-commercial trials more often register alternative time-to-event endpoints (−19.9) or have no classified primary endpoint (−6.4). OS without PFS, response, and safety or dose endpoints differ by about 1 point."></a>
+  <figcaption class="figure-caption">The central finding in Intelligence Briefing 01.</figcaption>
+</figure>
 <p><strong>Project at a glance</strong></p>
 <table class="caption-top table">
 <tbody>

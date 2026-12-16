@@ -78,9 +78,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-6a50bd621f08fdc5c26e43d254df0a90.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-d3901818adbc75bc5bb35751c7622a9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-c5abb30b7fb18c1842bcffab09eaf8f1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-d3901818adbc75bc5bb35751c7622a9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-155daf1220fcf0c4bf30836b587791c2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <link href="../../../site_libs/quarto-contrib/fontawesome6-0.1.0/all.css" rel="stylesheet">
 <link href="../../../site_libs/quarto-contrib/fontawesome6-0.1.0/latex-fontsize.css" rel="stylesheet">
 <script src="../../../site_libs/quarto-contrib/iconify-2.1.0/iconify-icon.min.js"></script><script id="quarto-search-options" type="application/json">{
@@ -1972,6 +1972,36 @@ document.querySelectorAll(".callout-header[data-bs-toggle='collapse']").forEach(
   el.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
   });
+});
+// Skip link (audit F2): first Tab stop on every page. Added here because
+// Quarto places body includes after the navbar. The main content takes
+// focus, so the next Tab continues from there.
+(function () {
+  var main = document.getElementById("quarto-document-content");
+  if (!main) return;
+  if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+  var skip = document.createElement("a");
+  skip.className = "skip-link";
+  skip.href = "#quarto-document-content";
+  skip.textContent = "Skip to content";
+  document.body.insertBefore(skip, document.body.firstChild);
+})();
+// Code menu (audit F3): Quarto's Show All / Hide All handler expects the
+// code right inside <details>, but the copy button adds a wrapper, so it
+// matches nothing. Open or close every folded block here.
+[["quarto-show-all-code", true], ["quarto-hide-all-code", false]].forEach(function (item) {
+  var btn = document.getElementById(item[0]);
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    document.querySelectorAll("details.code-fold").forEach(function (d) { d.open = item[1]; });
+  });
+});
+// ORCID icon next to the author (audit F5): an image-only link with no
+// name. Name the link after the author; the icon itself is decorative.
+document.querySelectorAll("a.quarto-title-author-orcid").forEach(function (a) {
+  var name = a.parentElement.textContent.trim();
+  a.setAttribute("aria-label", "ORCID profile" + (name ? " of " + name : ""));
+  a.querySelectorAll("img:not([alt])").forEach(function (img) { img.setAttribute("alt", ""); });
 });
 // The "cite as" entry is a single item with role="listitem" but no
 // list around it; drop the role.

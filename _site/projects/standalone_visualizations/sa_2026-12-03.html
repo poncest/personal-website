@@ -47,9 +47,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-6a50bd621f08fdc5c26e43d254df0a90.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-d3901818adbc75bc5bb35751c7622a9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-c5abb30b7fb18c1842bcffab09eaf8f1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-d3901818adbc75bc5bb35751c7622a9a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-155daf1220fcf0c4bf30836b587791c2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <link href="../../site_libs/quarto-contrib/fontawesome6-0.1.0/all.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/fontawesome6-0.1.0/latex-fontsize.css" rel="stylesheet">
 <script src="../../site_libs/quarto-contrib/iconify-2.1.0/iconify-icon.min.js"></script>
@@ -410,6 +410,20 @@ gtag('config', 'G-SG5QD2EXYM', { 'anonymize_ip': true});
 </header>
 
 
+<style>
+/* Audit F9: briefing buttons and screenshot. Theme variables cover light and dark;
+   dark mode needs dark text on the rose button, as on the homepage. */
+.octid-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.25rem 0 1.25rem; }
+.octid-actions .btn { border-radius: 4px; }
+body.quarto-dark .octid-actions .btn-primary {
+  --bs-btn-color: #1a0f0e;
+  --bs-btn-hover-color: #1a0f0e;
+  --bs-btn-active-color: #1a0f0e;
+}
+.octid-shot { margin: 1.5rem 0 2rem; }
+.octid-shot img { border: 1px solid var(--bs-border-color); border-radius: 4px; }
+.octid-shot figcaption { margin-top: 0.5rem; }
+</style>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -420,7 +434,10 @@ gtag('config', 'G-SG5QD2EXYM', { 'anonymize_ip': true});
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>→ <a href="https://octid.netlify.app/">OCTID Intelligence Briefing 01: Primary-endpoint strategies in late-stage oncology</a></strong></p>
+<div class="octid-actions">
+  <a class="btn btn-primary" href="https://octid.netlify.app/">Open Intelligence Briefing 01</a>
+  <a class="btn btn-outline-primary" href="https://github.com/poncest/octid">View the code on GitHub</a>
+</div>
 <p>This page explains the question, the findings, their limits, and how the project was built.</p>
 <p>← <a href="https://stevenponce.netlify.app/">Back to Steven Ponce’s Data Visualization Portfolio</a></p>
 </div>
@@ -428,6 +445,10 @@ gtag('config', 'G-SG5QD2EXYM', { 'anonymize_ip': true});
 <p><strong>How do the registered primary endpoints of late-stage oncology trials differ by cancer type and by who sponsors the trial?</strong></p>
 <p>I built OCTID, an editorial intelligence product on public ClinicalTrials.gov data: a guided briefing, an indication atlas and a full evidence and methods layer. It covers 2,391 active interventional Phase 3 and Phase 2/3 cancer treatment trials in a fixed registry snapshot taken on 28 November 2026.</p>
 <p><strong>The central finding:</strong> industry and non-commercial oncology trials use different primary-endpoint strategies, even after accounting for tumour mix. <strong>The central limitation:</strong> these are registered endpoints of active trials, not results, and clinical setting (adjuvant versus advanced disease) was not classified, so the contrast describes what sponsors register, not why.</p>
+<figure class="figure octid-shot">
+  <a href="https://octid.netlify.app/"><img class="img-fluid figure-img" src="sa_2026-12-03_briefing.png" width="2240" height="1024" alt="Dot-and-interval chart from Intelligence Briefing 01: difference in standardised share of trials, industry minus non-commercial, in percentage points with 95% bootstrap intervals. Industry trials more often register PFS without OS (+17.2) and both OS and PFS (+10.3). Non-commercial trials more often register alternative time-to-event endpoints (−19.9) or have no classified primary endpoint (−6.4). OS without PFS, response, and safety or dose endpoints differ by about 1 point."></a>
+  <figcaption class="figure-caption">The central finding in Intelligence Briefing 01.</figcaption>
+</figure>
 <p><strong>Project at a glance</strong></p>
 <table class="caption-top table">
 <tbody>
@@ -991,6 +1012,36 @@ document.querySelectorAll(".callout-header[data-bs-toggle='collapse']").forEach(
   el.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
   });
+});
+// Skip link (audit F2): first Tab stop on every page. Added here because
+// Quarto places body includes after the navbar. The main content takes
+// focus, so the next Tab continues from there.
+(function () {
+  var main = document.getElementById("quarto-document-content");
+  if (!main) return;
+  if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+  var skip = document.createElement("a");
+  skip.className = "skip-link";
+  skip.href = "#quarto-document-content";
+  skip.textContent = "Skip to content";
+  document.body.insertBefore(skip, document.body.firstChild);
+})();
+// Code menu (audit F3): Quarto's Show All / Hide All handler expects the
+// code right inside <details>, but the copy button adds a wrapper, so it
+// matches nothing. Open or close every folded block here.
+[["quarto-show-all-code", true], ["quarto-hide-all-code", false]].forEach(function (item) {
+  var btn = document.getElementById(item[0]);
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    document.querySelectorAll("details.code-fold").forEach(function (d) { d.open = item[1]; });
+  });
+});
+// ORCID icon next to the author (audit F5): an image-only link with no
+// name. Name the link after the author; the icon itself is decorative.
+document.querySelectorAll("a.quarto-title-author-orcid").forEach(function (a) {
+  var name = a.parentElement.textContent.trim();
+  a.setAttribute("aria-label", "ORCID profile" + (name ? " of " + name : ""));
+  a.querySelectorAll("img:not([alt])").forEach(function (img) { img.setAttribute("alt", ""); });
 });
 // The "cite as" entry is a single item with role="listitem" but no
 // list around it; drop the role.
