@@ -113,6 +113,33 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 {
    min-height: 24px;
 }
 
+// ORCID icon link beside the author name (audit F5): same 24x24px minimum.
+a.quarto-title-author-orcid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
+}
+
+// Narrow screens (audit F4): the footer stacks, with the icon row last, and
+// "Back to top" floated over it. Leave a strip under the icons and rest the
+// button there. (The longer selectors outrank Quarto's own footer rules.)
+@media (max-width: 767.98px) {
+    footer.footer .nav-footer {
+        padding-bottom: 3.5rem;
+    }
+    body #quarto-back-to-top {
+        bottom: 0.5rem;
+    }
+}
+// Tablets: the footer is one row, but its text wraps, so the button touched the icons.
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body #quarto-back-to-top {
+        bottom: 3.5rem;
+    }
+}
+
 // TOC
 
 // Dark theme TOC
@@ -124,7 +151,6 @@ nav#TOC.toc-active {
 
     a {
         color: $body-color !important;
-        font-size: 0.9em !important;
         text-decoration: none !important;
 
         &:hover {
@@ -199,17 +225,34 @@ hr {
 
 // OTHERS
 
-// Card titles: clamped to 3 lines (Editorial refresh, Batch 3)
+// Card titles: always shown in full, because the title is the finding; card
+// heights may vary (audit F6; was a 3-line clamp).
 .quarto-grid-item .card-title.listing-title {
-    font-size: 1.25rem;          // same size as the old 20px, without !important
+    font-size: 1.25rem;
     line-height: 1.3;
     font-weight: 500;
     margin-top: 0;               // cancels the site-wide 40px heading margin inside cards
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
+    overflow-wrap: break-word;   // a long word wraps inside a narrow card
+    text-wrap: balance;
+}
+// One step smaller where the cards sit in columns.
+@media (min-width: 768px) {
+    .quarto-grid-item .card-title.listing-title {
+        font-size: 1.1rem;
+    }
+}
+// Tablets and small laptops: beside the Categories sidebar, four columns left
+// cards so narrow that words broke. Two columns, then three. The homepage has
+// no sidebar and keeps its four (audit F6b).
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .quarto-listing:not(#listing-start-here) > .quarto-listing-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+    .quarto-listing:not(#listing-start-here) > .quarto-listing-cols-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 // CARDS (Editorial refresh, Batch 3)
@@ -252,10 +295,12 @@ hr {
 
 // GALLERY SIDEBAR (Editorial refresh, Batch 3)
 // "Categories" as a mono kicker; counts in mono; selected category burgundy.
-h5.quarto-listing-category-title {
+// (The sidebar id outranks Quarto's own 1rem / 600 rule; audit O3.)
+#quarto-margin-sidebar h5.quarto-listing-category-title {
     font-family: var(--bs-font-monospace);
     font-size: 0.72rem;
-    font-weight: 500;
+    font-weight: 400;            // same as .home-kicker
+    line-height: 1.6;
     text-transform: uppercase;
     letter-spacing: 0.14em;
     color: $link-color;
@@ -330,14 +375,19 @@ main div.sourceCode {
 }
 
 // HIGHLIGHT (Editorial refresh, Batch 3)
-// .mark (used on "Steps to Create this Graphic" and its TOC entry):
-// burgundy-soft background with readable ink text in both modes.
-main mark, main .mark,
-#TOC mark, #TOC .mark {
+// .mark (used on "Steps to Create this Graphic"): burgundy-soft background
+// with readable ink text in both modes.
+main mark, main .mark {
     background-color: $mark-bg;
     color: $body-color;
     padding: 0 0.2em;
     border-radius: 2px;
+}
+// Not in the TOC, where it looked like a second active entry (audit O2).
+#TOC mark, #TOC .mark {
+    background-color: transparent;
+    color: inherit;
+    padding: 0;
 }
 
 // Card category pills (Batch 8): beat Quarto's muted-grey rule
@@ -436,17 +486,77 @@ main .key-takeaways li + li {
     outline-offset: 2px;
 }
 
+// Skip link (audit F2): first Tab stop on every page, off screen until
+// focused, then on top of the navbar.
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1100;
+    padding: 0.5rem 1rem;
+    background-color: $surface;
+    color: $link-color;
+    font-weight: 600;
+    transform: translateY(-200%);
+}
+.skip-link:focus {
+    transform: none;
+}
+main#quarto-document-content {
+    scroll-margin-top: 6.5rem;    // keep the page title clear of the fixed navbar
+}
+main#quarto-document-content:focus {
+    outline: none;
+}
+
+// Listing cards: the link wraps the card, so ring the card itself, drawn
+// inside its edge (audit F1).
+a.quarto-grid-link:focus-visible {
+    outline: none;
+}
+a.quarto-grid-link:focus-visible > .quarto-grid-item.card {
+    outline: 2px solid $link-color;
+    outline-offset: -2px;
+}
+
+// Navbar links: Bootstrap swaps the outline for a faint glow, and the active
+// page's underline hides even that (audit F1).
+.navbar .nav-link:focus-visible {
+    outline: 2px solid $link-color;
+    outline-offset: -2px;
+}
+
+// Phone menu button: ring for keyboard focus only, not after a tap (audit F1).
+.navbar .navbar-toggler:focus {
+    box-shadow: none;
+}
+.navbar .navbar-toggler:focus-visible {
+    outline: 2px solid $link-color;
+    outline-offset: 2px;
+}
+
+// Code copy button: Quarto shows its icon on mouse hover only, so keyboard
+// focus ringed an empty box. Show the icon on focus too (audit F1).
+.code-copy-button:focus-visible > .bi::before {
+    content: "\f290";    // bootstrap-icons clipboard
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    background-image: none;
+    color: $link-color;
+    line-height: 1;
+}
+// The citation block's copy button had no positioned parent and sat behind
+// the navbar; anchor it to its own block.
+.quarto-appendix-bibtex {
+    position: relative;
+}
+
 // MOTION (Polish batch)
 // Native smooth scrolling only for visitors who haven't asked for reduced
 // motion (replaces Quarto's smooth-scroll script, which ignores the setting).
 @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
-}
-
-// Cards clip outlines (overflow: hidden), so draw the ring inside the card.
-.quarto-grid-item.card:has(a:focus-visible) {
-    outline: 2px solid $link-color;
-    outline-offset: -2px;
 }
 
 // OVERFLOW (Polish batch)
@@ -461,6 +571,17 @@ body #title-block-header .quarto-categories .quarto-category {
 }
 body #title-block-header.quarto-title-block.default .quarto-title-meta-heading {
     opacity: 1;
+}
+
+// POST HEADER ON PHONES (audit F8)
+// The subtitle was larger than the finding below it and ran 5-8 lines. Set it
+// at body size in the muted color, so the title and the finding lead.
+@media (max-width: 767.98px) {
+    #title-block-header .subtitle.lead {
+        font-size: 1rem;
+        font-weight: 400;
+        color: $caption-color;
+    }
 }
 
 // TYPOGRAPHY (Editorial refresh, Batch 2)

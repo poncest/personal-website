@@ -132,6 +132,36 @@ format:
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
             });
           });
+          // Skip link (audit F2): first Tab stop on every page. Added here because
+          // Quarto places body includes after the navbar. The main content takes
+          // focus, so the next Tab continues from there.
+          (function () {
+            var main = document.getElementById("quarto-document-content");
+            if (!main) return;
+            if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+            var skip = document.createElement("a");
+            skip.className = "skip-link";
+            skip.href = "#quarto-document-content";
+            skip.textContent = "Skip to content";
+            document.body.insertBefore(skip, document.body.firstChild);
+          })();
+          // Code menu (audit F3): Quarto's Show All / Hide All handler expects the
+          // code right inside <details>, but the copy button adds a wrapper, so it
+          // matches nothing. Open or close every folded block here.
+          [["quarto-show-all-code", true], ["quarto-hide-all-code", false]].forEach(function (item) {
+            var btn = document.getElementById(item[0]);
+            if (!btn) return;
+            btn.addEventListener("click", function () {
+              document.querySelectorAll("details.code-fold").forEach(function (d) { d.open = item[1]; });
+            });
+          });
+          // ORCID icon next to the author (audit F5): an image-only link with no
+          // name. Name the link after the author; the icon itself is decorative.
+          document.querySelectorAll("a.quarto-title-author-orcid").forEach(function (a) {
+            var name = a.parentElement.textContent.trim();
+            a.setAttribute("aria-label", "ORCID profile" + (name ? " of " + name : ""));
+            a.querySelectorAll("img:not([alt])").forEach(function (img) { img.setAttribute("alt", ""); });
+          });
           // The "cite as" entry is a single item with role="listitem" but no
           // list around it; drop the role.
           document.querySelectorAll(".quarto-appendix-citeas[role='listitem']").forEach(function (el) {
