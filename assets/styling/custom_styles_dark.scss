@@ -151,7 +151,6 @@ nav#TOC.toc-active {
 
     a {
         color: $body-color !important;
-        font-size: 0.9em !important;
         text-decoration: none !important;
 
         &:hover {
@@ -361,14 +360,19 @@ main div.sourceCode {
 }
 
 // HIGHLIGHT (Editorial refresh, Batch 3)
-// .mark (used on "Steps to Create this Graphic" and its TOC entry):
-// burgundy-soft background with readable ink text in both modes.
-main mark, main .mark,
-#TOC mark, #TOC .mark {
+// .mark (used on "Steps to Create this Graphic"): burgundy-soft background
+// with readable ink text in both modes.
+main mark, main .mark {
     background-color: $mark-bg;
     color: $body-color;
     padding: 0 0.2em;
     border-radius: 2px;
+}
+// Not in the TOC, where it looked like a second active entry (audit O2).
+#TOC mark, #TOC .mark {
+    background-color: transparent;
+    color: inherit;
+    padding: 0;
 }
 
 // Card category pills (Batch 8): beat Quarto's muted-grey rule
