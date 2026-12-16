@@ -207,17 +207,21 @@ nav#TOC.toc-active ul li {
 
 // OTHERS
 
-// Card titles: clamped to 3 lines (Editorial refresh, Batch 3)
+// Card titles: always shown in full, because the title is the finding; card
+// heights may vary (audit F6; was a 3-line clamp).
 .quarto-grid-item .card-title.listing-title {
-    font-size: 1.25rem;          // same size as the old 20px, without !important
+    font-size: 1.25rem;
     line-height: 1.3;
     font-weight: 500;
     margin-top: 0;               // cancels the site-wide 40px heading margin inside cards
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
+    overflow-wrap: break-word;   // a long word wraps inside a narrow card
+    text-wrap: balance;
+}
+// One step smaller where the cards sit in columns.
+@media (min-width: 768px) {
+    .quarto-grid-item .card-title.listing-title {
+        font-size: 1.1rem;
+    }
 }
 
 // CARDS (Editorial refresh, Batch 3)
