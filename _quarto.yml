@@ -155,6 +155,13 @@ format:
               document.querySelectorAll("details.code-fold").forEach(function (d) { d.open = item[1]; });
             });
           });
+          // ORCID icon next to the author (audit F5): an image-only link with no
+          // name. Name the link after the author; the icon itself is decorative.
+          document.querySelectorAll("a.quarto-title-author-orcid").forEach(function (a) {
+            var name = a.parentElement.textContent.trim();
+            a.setAttribute("aria-label", "ORCID profile" + (name ? " of " + name : ""));
+            a.querySelectorAll("img:not([alt])").forEach(function (img) { img.setAttribute("alt", ""); });
+          });
           // The "cite as" entry is a single item with role="listitem" but no
           // list around it; drop the role.
           document.querySelectorAll(".quarto-appendix-citeas[role='listitem']").forEach(function (el) {
