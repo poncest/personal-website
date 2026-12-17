@@ -1,6 +1,6 @@
 ---
 title: "The Böögg Cannot Predict Record Hot Summers"
-subtitle: "The folklore: A faster Böögg explosion means a hotter summer. The reality: Record summers (>19°C) occurred whether the Böögg took 4 minutes or 60. Correlation: r = +0.19." 
+subtitle: "The folklore: A faster Böögg explosion means a hotter summer. The reality: Record summers (>19°C) came after burns as short as 6 minutes and as long as 57. Correlation: r = +0.19." 
 description: "Exploring whether Zurich's Sechseläuten festival tradition holds predictive power: does a faster Böögg explosion mean a hotter summer? This TidyTuesday visualization tests folklore against climate data, revealing a correlation of +0.19—the opposite direction from what tradition claims."
 date: "2025-11-29" 
 categories: ["TidyTuesday", "2025"]
@@ -37,7 +37,17 @@ execute:
   eval: true
 ---
 
-![Scatter plot testing Swiss folklore that a faster Böögg explosion predicts a hotter summer. A dotted diagonal line shows the expected negative relationship, but the data contradicts it: record hot summers (large red points above 19°C threshold) are scattered across all burn durations from 4 to 60 minutes. The 2003 European heat wave had a fast 7-minute burn, while 2023's record summer had a slow 57-minute burn. Correlation is +0.19, opposite to folklore's prediction.](tt_2025_48.png){#fig-1}
+![Scatter plot testing Swiss folklore that a faster Böögg explosion predicts a hotter summer. A dotted diagonal line shows the expected negative relationship, but the data contradicts it: record hot summers (large red points above 19°C threshold) are scattered across burns from about 6 to 57 minutes. The 2003 European heat wave had a fast 6-minute burn, while 2023's record summer had a slow 57-minute burn. Correlation is +0.19, opposite to folklore's prediction.](tt_2025_48.png){#fig-1}
+
+::: callout-warning
+## Correction (December 2026)
+
+Earlier versions said record summers followed burns of 4 to 60 minutes. That
+is the range for all years; record summers followed burns of about 6 to 57
+minutes. The caption now counts the 10 record summers with burn data, not 11,
+and the threshold label now correctly reads 19°C. The plotted data and the
+conclusion are unchanged.
+:::
 
 ### <mark> **Steps to Create this Graphic** </mark>
 
@@ -185,8 +195,8 @@ title_text <- "The Böögg Cannot Predict Record Hot Summers"
 
 subtitle_text <- str_glue(
     "**The folklore:** A faster Böögg explosion means a hotter summer.<br>",
-    "**The reality:** Record summers (>{record_threshold}°C) occurred whether the Böögg took ", 
-    "{min(plot_data$duration)} minutes or {max(plot_data$duration)}. Correlation: r = +0.19."
+    "**The reality:** Record summers (>{record_threshold}°C) came after burns as short as ", 
+    "{round(min_record_duration)} minutes and as long as {round(max_record_duration)}. Correlation: r = +0.19."
 )
 
 caption_text <- create_social_caption(
@@ -194,7 +204,7 @@ caption_text <- create_social_caption(
     tt_week  = 48,  
     source_text = str_glue(
         "MeteoSwiss & Statistik Stadt Zürich.<br>",
-        "Record summers: {n_record} of {n_total} years with burn data."
+        "Record summers: {nrow(record_years)} of {n_total} years with burn data."
     )
 )
 
@@ -315,7 +325,7 @@ p <-
     "text",
     x = max(plot_data$duration) - 2,
     y = record_threshold + 0.15,
-    label = ("Record threshold ({record_threshold}°C)"),
+    label = str_glue("Record threshold ({record_threshold}°C)"),
     hjust = 1,
     size = 3,
     fontface = "italic",
