@@ -1,0 +1,334 @@
+<script>
+// Gallery filters (Batch 11). Loaded only by data_visualizations.qmd and
+// projects.qmd; styles are in assets/styling/gallery-filters.css.
+//
+// Nothing here needs updating when a post is added: options and counts are
+// built from the cards. Card values come from the post's YAML (chart-type,
+// component-chart-types, technique, project-format, categories).
+//
+// Addresses:  #challenge=tidytuesday&type=bar&technique=text-analysis
+// Values are short on purpose: Quarto rewrites the address on every page
+// change without protecting "&" or spaces.
+// Old links (#category=2025, #category=TidyTuesday) keep working. They match
+// the post's categories exactly and never search the text.
+(function () {
+  "use strict";
+
+  // Categories that are not a challenge or a topic. Old links to them still
+  // work and show a removable label. Years are recognized by their format.
+  var NOT_AN_OPTION = ["Standalone Visualization", "Shiny", "R Package", "SWD Exercise"];
+  var YEAR = /^\d{4}$/;
+
+  var PAGES = {
+    "listing-data_visualizations": {
+      nouns: ["visualization", "visualizations"],
+      other: { page: "projects.html", nouns: ["project", "projects"] },
+      filters: [
+        { key: "challenge", label: "Challenge", all: "All challenges", read: mainCategory },
+        { key: "type", label: "Chart type", all: "All chart types", read: function (card) {
+          // The main type, plus the types inside a mixed-panels chart.
+          return cell(card, "chart-type").concat(cell(card, "component-chart-types"));
+        } },
+        { key: "technique", label: "Technique", all: "All techniques", read: technique }
+      ]
+    },
+    "listing-projects_listing": {
+      nouns: ["project", "projects"],
+      other: { page: "data_visualizations.html", nouns: ["visualization", "visualizations"] },
+      filters: [
+        { key: "format", label: "Format", all: "All formats", read: function (card) {
+          return cell(card, "project-format");
+        } },
+        { key: "topic", label: "Topic", all: "All topics", read: mainCategory },
+        { key: "technique", label: "Technique", all: "All techniques", read: technique }
+      ]
+    }
+  };
+
+  // ---- Reading the cards --------------------------------------------------
+
+  function cell(card, name) {
+    var td = card.querySelector("td." + name);
+    return (td ? td.textContent : "").split(",")
+      .map(function (v) { return v.trim(); }).filter(Boolean);
+  }
+  function categories(card) {
+    var raw = card.getAttribute("data-categories");
+    return raw ? decodeURIComponent(atob(raw)).split(",") : [];
+  }
+  function mainCategory(card) {
+    return categories(card).filter(function (c) {
+      return !YEAR.test(c) && NOT_AN_OPTION.indexOf(c) < 0;
+    });
+  }
+  function technique(card) { return cell(card, "technique"); }
+
+  // ---- Small helpers ------------------------------------------------------
+
+  function slug(text) {
+    return text.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+  function decode(text) {
+    try { return decodeURIComponent(text); } catch (e) { return text; }
+  }
+  function make(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+  function button(className, text) {
+    var el = make("button", className, text);
+    el.type = "button";
+    return el;
+  }
+  function howMany(n, nouns) { return n + " " + nouns[n === 1 ? 0 : 1]; }
+
+  // -------------------------------------------------------------------------
+
+  function start() {
+    var id = Object.keys(PAGES).filter(function (k) { return document.getElementById(k); })[0];
+    var list = id && window["quarto-listings"] && window["quarto-listings"][id];
+    if (!list) return;
+
+    var page = PAGES[id], filters = page.filters, host = document.getElementById(id);
+    var search = host.querySelector("input.search");
+    var pageKey = id + "-page";          // Quarto's name for the page number
+    var category = "";                   // from an old link; "" when unused
+
+    // Read every card once, and let the search box find the filter values too.
+    list.items.forEach(function (item) {
+      item.facets = {};
+      var words = [];
+      filters.forEach(function (f) {
+        item.facets[f.key] = f.read(item.elm);
+        words = words.concat(item.facets[f.key]);
+      });
+      item.categories = categories(item.elm);
+      item.values()["listing-description"] = words.join(" ");
+    });
+
+    // ---- Controls ---------------------------------------------------------
+
+    var box = make("div", "gallery-filters");
+    var toggle = button("gallery-filters-toggle", "Filters");
+    var panel = make("div", "gallery-filters-panel");
+    panel.id = "gallery-filters-panel";
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", "Filters");
+    toggle.setAttribute("aria-controls", panel.id);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", function () {
+      var open = box.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+
+    filters.forEach(function (f) {
+      var values = {};
+      list.items.forEach(function (item) {
+        item.facets[f.key].forEach(function (v) { values[v] = true; });
+      });
+      var label = make("label", "gallery-filter");
+      label.appendChild(make("span", "gallery-filter-label", f.label));
+      f.select = make("select", "form-select");
+      f.select.id = "filter-" + f.key;
+      f.select.setAttribute("autocomplete", "off");
+      f.select.add(new Option(f.all, ""));
+      Object.keys(values).sort(function (a, b) {
+        return (a === "Other") - (b === "Other") || a.localeCompare(b);
+      }).forEach(function (v) { f.select.add(new Option(v, v)); });
+      f.select.addEventListener("change", function () { apply(); writeAddress(); });
+      label.appendChild(f.select);
+      panel.appendChild(label);
+    });
+
+    var bar = make("div", "gallery-filters-status");
+    var count = make("span", "gallery-filters-count");
+    count.setAttribute("role", "status");
+    var chip = button("gallery-filters-chip");
+    var clear = button("gallery-filters-clear", "Clear filters");
+    var cross = make("a", "gallery-filters-cross");
+    [count, chip, clear, cross].forEach(function (el) { bar.appendChild(el); });
+    chip.hidden = clear.hidden = cross.hidden = true;
+
+    box.appendChild(toggle);
+    box.appendChild(panel);
+    box.appendChild(bar);
+    var actions = host.querySelector(".listing-actions-group");
+    host.insertBefore(box, actions ? actions.nextSibling : host.firstChild);
+
+    if (search) {
+      search.placeholder = "Search";
+      search.setAttribute("aria-label", "Search " + page.nouns[1]);
+      // Quarto searches on key presses only; this also covers a mouse paste.
+      search.addEventListener("input", function () { list.search(search.value); });
+    }
+    var none = host.querySelector(".listing-no-matching");
+    if (none) {
+      var clearNone = button("gallery-filters-clear", "Clear filters");
+      clearNone.addEventListener("click", clearAll);
+      none.appendChild(document.createTextNode(" "));
+      none.appendChild(clearNone);
+    }
+
+    // ---- Filtering --------------------------------------------------------
+
+    // Does the card pass every filter in use? `except` leaves one filter out,
+    // to count what its other options would give.
+    function passes(item, except) {
+      if (category && item.categories.indexOf(category) < 0) return false;
+      return filters.every(function (f) {
+        var v = f.select.value;
+        return !v || f.key === except || item.facets[f.key].indexOf(v) >= 0;
+      });
+    }
+    function inUse() { return filters.filter(function (f) { return f.select.value; }); }
+
+    function apply(pageNumber) {
+      if (category || inUse().length) list.filter(function (item) { return passes(item); });
+      else list.filter();
+      if (pageNumber > 1 && (pageNumber - 1) * list.page < list.matchingItems.length) {
+        list.show((pageNumber - 1) * list.page + 1, list.page);
+      }
+      refresh();
+    }
+
+    function refresh() {
+      var shown = list.matchingItems.length, total = list.items.length, used = inUse().length;
+      var searching = !!(search && search.value.trim());
+      var any = used > 0 || !!category || searching;
+
+      var text = any ? shown + " of " + howMany(total, page.nouns) : howMany(total, page.nouns);
+      if (count.textContent !== text) count.textContent = text;
+
+      filters.forEach(function (f) {
+        var tally = {};
+        list.items.forEach(function (item) {
+          if ((list.searched && !item.found) || !passes(item, f.key)) return;
+          item.facets[f.key].forEach(function (v) { tally[v] = (tally[v] || 0) + 1; });
+        });
+        Array.prototype.forEach.call(f.select.options, function (o) {
+          if (!o.value) return;
+          var n = tally[o.value] || 0;
+          o.textContent = o.value + " (" + n + ")";
+          o.disabled = !n && !o.selected;
+        });
+      });
+
+      toggle.textContent = used ? "Filters (" + used + ")" : "Filters";
+      clear.hidden = !any;
+      chip.hidden = !category;
+      if (category) {
+        chip.textContent = (YEAR.test(category) ? "Year: " : "Category: ") + category;
+        chip.setAttribute("aria-label", chip.textContent + ", remove");
+      }
+      showCross();
+    }
+
+    function focusControls() {
+      // The pressed button disappears, so keep the keyboard position nearby.
+      if (toggle.offsetParent) toggle.focus(); else filters[0].select.focus();
+    }
+    function clearAll() {
+      filters.forEach(function (f) { f.select.value = ""; });
+      category = "";
+      if (search) search.value = "";
+      list.search("");
+      apply();
+      writeAddress();
+      focusControls();
+    }
+    clear.addEventListener("click", clearAll);
+    chip.addEventListener("click", function () {
+      category = "";
+      apply();
+      writeAddress();
+      focusControls();
+    });
+
+    // ---- Link to the other gallery ----------------------------------------
+
+    // Asks the other page itself how many entries use the chosen technique, so
+    // there is no list to keep in step. No match, or no answer: no link.
+    var otherTally = null;
+    function showCross() {
+      var wanted = filters[2].select.value;
+      cross.hidden = true;
+      if (!wanted) return;
+      otherTally = otherTally || fetch(page.other.page).then(function (r) {
+        return r.ok ? r.text() : "";
+      }).then(function (html) {
+        var tally = {};
+        new DOMParser().parseFromString(html, "text/html").querySelectorAll(".quarto-grid-item")
+          .forEach(function (card) {
+            technique(card).forEach(function (v) { tally[v] = (tally[v] || 0) + 1; });
+          });
+        return tally;
+      }).catch(function () { otherTally = null; return {}; });
+      otherTally.then(function (tally) {
+        var n = tally[wanted];
+        if (!n || filters[2].select.value !== wanted) return;
+        cross.href = page.other.page + "#technique=" + slug(wanted);
+        cross.textContent = "See " + howMany(n, page.other.nouns) + " using " + wanted.toLowerCase() + " →";
+        cross.hidden = false;
+      });
+    }
+
+    // ---- Address ----------------------------------------------------------
+
+    function currentPage() { return Math.floor((list.i - 1) / list.page) + 1; }
+
+    function writeAddress(pageNumber) {
+      var parts = inUse().map(function (f) { return f.key + "=" + slug(f.select.value); });
+      if (category) parts.push("category=" + encodeURIComponent(category));
+      if (pageNumber > 1) parts.push(pageKey + "=" + pageNumber);
+      history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+    }
+
+    function pick(f, test) {
+      var match = Array.prototype.filter.call(f.select.options, function (o) {
+        return o.value && test(o.value);
+      })[0];
+      f.select.value = match ? match.value : "";
+      return !!match;
+    }
+
+    function readAddress() {
+      var hash = location.hash.slice(1), given = {};
+      if (hash && hash.indexOf("=") < 0) {
+        // A plain anchor, such as the skip link: not about filters. Keep them.
+        writeAddress(currentPage());
+        return;
+      }
+      hash.split("&").forEach(function (part) {
+        var at = part.indexOf("=");
+        if (at > 0) given[part.slice(0, at)] = decode(part.slice(at + 1));
+      });
+      filters.forEach(function (f) {
+        pick(f, function (v) { return slug(v) === given[f.key]; });
+      });
+      category = decode(given.category || "");
+      // An old link to a challenge or a topic sets that filter instead.
+      if (category && filters.some(function (f) {
+        return f.read === mainCategory && pick(f, function (v) { return v === category; });
+      })) category = "";
+      apply(Number(given[pageKey]) || 1);
+    }
+
+    // ---- Start ------------------------------------------------------------
+
+    // Some browsers refill the search box when a visitor comes back.
+    function syncSearch() {
+      if (search && search.value && !list.searched) list.search(search.value);
+    }
+    syncSearch();
+    readAddress();
+    list.on("searchComplete", function () { refresh(); writeAddress(); });
+    window.addEventListener("hashchange", readAddress);
+    window.addEventListener("pageshow", syncSearch);
+  }
+
+  // After Quarto's own listing code, which runs on the same event.
+  document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
