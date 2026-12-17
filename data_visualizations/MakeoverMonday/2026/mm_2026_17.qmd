@@ -1,7 +1,7 @@
 ---
 title: "Democracy Has Declined–But Remains Deeply Divided"
 subtitle: "Global scores have declined since 2006, while countries remain sharply divided between democratic and authoritarian systems"
-description: "A two-panel redesign of the OWID Democracy Index choropleth. A line chart traces the global median score falling from 5.89 in 2006 to 5.32 in 2024, while a beeswarm chart shows how 167 countries cluster sharply at the democratic and authoritarian extremes in 2024 — with few near the middle. Built with ggplot2, ggbeeswarm, and patchwork in R."
+description: "A two-panel redesign of the OWID Democracy Index choropleth. A line chart traces the global median score falling from 5.89 in 2006 to 5.32 in 2024, while a beeswarm chart shows 167 countries in 2024: 60 authoritarian regimes, 36 hybrid regimes, 46 flawed democracies and 25 full democracies. Built with ggplot2, ggbeeswarm, and patchwork in R."
 date: "2026-04-27"
 author:
   - name: "Steven Ponce"
@@ -90,13 +90,24 @@ create_citation_link <- function(text, url, title = NULL) {
 
 ### Original
 
-The original visualization comes from `r create_link("AI Risk Rankings", data_secondary)`
+The original visualization comes from `r create_link("2024 EIU Democracy Index", data_secondary)`
 
 ![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_17/original_chart.png)
 
 ### Makeover
 
 ![A two-panel chart titled "Democracy Has Declined–But Remains Deeply Divided." The top panel shows a line chart of the global Democracy Index median falling from 5.89 in 2006 to 5.32 in 2024, with individual country trajectories as faint gray lines. The bottom panel is a beeswarm chart showing 2024 scores for 167 countries grouped by region and colored by regime type: teal for full democracies, steel blue for flawed democracies, amber for hybrid regimes, and dark purple for authoritarian regimes. Europe clusters near the top; Africa and Asia near the bottom. Data source: Economist Intelligence Unit, with major processing by Our World in Data.](mm_2026_17.png){#fig-1}
+
+::: callout-warning
+## Correction (December 2026)
+
+Earlier versions said the global median had declined steadily since 2006. Most
+of the decline came after 2015: 0.52 of the 0.57 points. They also overstated
+how strongly countries cluster at the extremes: in 2024, about half were hybrid
+regimes or flawed democracies. The panel titles and the page description now
+reflect this, and the link to the original's data is labeled correctly. The
+underlying data and calculations are unchanged.
+:::
 
 ### [**Steps to Create this Graphic**]{.mark}
 
@@ -415,12 +426,12 @@ p_trend <- ggplot() +
   labs(
     x = NULL,
     y = "Democracy Index (0–10)",
-    title = "**Global median has declined steadily since 2006**",
+    title = "Global median has declined since 2006, mostly after 2015",
     subtitle = "Gray lines = individual countries · Dark line = global median"
   ) +
   # Theme
   theme(
-    plot.title = element_text(size = 12, color = "gray10", family = fonts$title, margin = margin(b = 3)),
+    plot.title = element_text(size = 12, face = "bold", color = "gray10", family = fonts$title, margin = margin(b = 3)),
     plot.subtitle = element_text(size = 9, color = "gray40", family = fonts$subtitle, margin = margin(b = 6))
   )
 
@@ -493,12 +504,12 @@ p_beeswarm <- ggplot() +
   labs(
     x = NULL,
     y = "Democracy Index (0–10)",
-    title = "**2024: Countries cluster at the extremes\u2013few sit in the middle**",
+    title = "2024: 60 countries are authoritarian, 25 are full democracies",
     subtitle = "Each dot = one country \u00b7 \u25c6 = regional median \u00b7 Regions sorted by median score"
   ) +
   # Theme
   theme(
-    plot.title = element_text(size = 12, color = "gray10", family = fonts$title, margin = margin(b = 3)),
+    plot.title = element_text(size = 12, face = "bold", color = "gray10", family = fonts$title, margin = margin(b = 3)),
     plot.subtitle = element_text(size = 9, color = "gray40", family = fonts$subtitle, margin = margin(b = 6)),
     legend.position = "top",
     legend.justification = "left"
