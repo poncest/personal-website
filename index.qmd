@@ -4,6 +4,20 @@ description: "Data visualizations built in R for TidyTuesday, MakeoverMonday, SW
 image: assets/img/share-card.png
 toc: false
 css: assets/styling/home.css
+include-in-header:
+  - text: |
+      <script>
+      // Category labels on gallery posts can lead here as /#category=2025, because
+      // Quarto finds the homepage's "Recent visualizations" listing first. Send
+      // those visitors to the gallery. Reload and Back are left alone: there the
+      // address comes from a click on one of the homepage's own cards.
+      (function () {
+        if (!/^#category=./.test(location.hash)) return;
+        var nav = (performance.getEntriesByType("navigation") || [])[0];
+        if (nav && /^(reload|back_forward)$/.test(nav.type)) return;
+        location.replace("data_visualizations.html" + location.hash);
+      })();
+      </script>
 execute:
   freeze: false
 listing:

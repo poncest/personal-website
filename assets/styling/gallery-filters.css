@@ -1,0 +1,108 @@
+/* Gallery filters (Batch 11). Loaded only by data_visualizations.qmd and
+   projects.qmd via `css:`. Colors come from the site's theme variables, so
+   light and dark mode both follow the theme files. */
+
+/* The classification fields feed the filters; they are not shown on cards. */
+.quarto-grid-item .card-other-values { display: none; }
+
+.gallery-filters { margin: 0.75rem 0 1.25rem; }
+
+.gallery-filters-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.gallery-filter { display: block; margin: 0; }
+.gallery-filter-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--bs-secondary);
+}
+.gallery-filter .form-select {
+  min-height: 2.5rem;
+  background-color: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+  font-size: 0.95rem;
+}
+.gallery-filter .form-select:focus {
+  border-color: var(--bs-link-color);
+  box-shadow: 0 0 0 1px var(--bs-link-color);
+}
+
+/* Dark mode: Bootstrap's dropdown arrow is dark grey and disappears. Also
+   fixes "Order By" on these two pages. */
+body.quarto-dark .quarto-listing-sort .form-select,
+body.quarto-dark .gallery-filter .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ece7dc' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.gallery-filters-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  min-height: 2rem;
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.gallery-filters-clear,
+.gallery-filters-chip {
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--bs-link-color);
+  font: inherit;
+  cursor: pointer;
+}
+.gallery-filters-clear { padding: 0; text-decoration: underline; }
+.gallery-filters-chip {
+  padding: 0 0.6rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 4px;
+}
+.gallery-filters-chip::after { content: "×"; margin-left: 0.5rem; }
+.gallery-filters-chip:hover { border-color: var(--bs-link-color); }
+
+.gallery-filters [hidden] { display: none; }
+
+/* Empty result: Clear on its own line, under "No matching items". */
+.listing-no-matching .gallery-filters-clear { display: block; margin: 0.5rem auto 0; }
+
+/* One page of results: a lone "1" has nowhere to go. */
+.listing-pagination .page-item:only-child { display: none; }
+
+/* Phones: the filters sit behind a button. Search, the result count, Clear
+   and the old-link label stay visible. */
+.gallery-filters-toggle {
+  display: none;
+  border: 1px solid var(--bs-link-color);
+  border-radius: 4px;
+  background: none;
+  color: var(--bs-link-color);
+  font: inherit;
+}
+/* Small arrow: down when closed, up when open. */
+.gallery-filters-toggle::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.6em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.2em) rotate(45deg);
+}
+.is-open .gallery-filters-toggle::after { transform: rotate(-135deg); }
+
+@media (max-width: 767.98px) {
+  .gallery-filters-toggle { display: block; width: 100%; min-height: 44px; }
+  .gallery-filters-panel { display: none; grid-template-columns: 1fr; margin-top: 0.75rem; }
+  .gallery-filters.is-open .gallery-filters-panel { display: grid; }
+  .gallery-filter .form-select { min-height: 44px; font-size: 1rem; }
+  .gallery-filters-clear,
+  .gallery-filters-chip { min-height: 44px; }
+}
