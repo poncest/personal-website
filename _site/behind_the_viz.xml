@@ -17,7 +17,190 @@
 <width>144</width>
 </image>
 <generator>quarto-1.9.38</generator>
-<lastBuildDate>Tue, 24 Nov 2026 04:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 19 Dec 2026 04:00:00 GMT</lastBuildDate>
+<item>
+  <title>When the Right Chart Buries the Story</title>
+  <dc:creator>Steven Ponce</dc:creator>
+  <link>https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<section id="the-destination" class="level2">
+<h2 class="anchored" data-anchor-id="the-destination">The destination</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="../data_visualizations/TidyTuesday/2026/tt_2026_49.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="The final chart, TidyTuesday 2026 Week 49."><img src="https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_49.png" class="img-fluid figure-img" alt="Typographic chart titled 'The alphabet in the shelter rankings'. A large lead pair, 39 Oklahoma and 40 Tennessee, both at a no-kill gap of 9,700. Below, eight groups of states that share a reported gap, each with large initials that run in alphabetical order. A strip of 51 equal-width rank cells shows which ranks share a value, and an index lists the 30 states with unique values."></a></p>
+<figcaption>The final chart, TidyTuesday 2026 Week 49.</figcaption>
+</figure>
+</div>
+<p>This is where Week 49 ended up: a chart about the alphabet. It didn’t start there, and the path between the first idea and this image is more useful than the image itself. Three of the drafts along the way were accurate. Two of them passed every design criterion I set, and still, none was the chart I wanted to publish.</p>
+<p>This post walks through those stages using the images I actually rendered that week. None of them were redrawn for this post.</p>
+</section>
+<section id="the-data-and-the-first-idea" class="level2">
+<h2 class="anchored" data-anchor-id="the-data-and-the-first-idea">The data and the first idea</h2>
+<p>The <a href="https://github.com/rfordatascience/tidytuesday/tree/main/data/2026/2026-12-08">TidyTuesday dataset</a> was Best Friends Animal Society’s 2025 state rankings, compiled by Wagopedia. For each of the 50 states and DC it gives a <em>no-kill gap</em>: how many more dogs and cats shelters would need to save for every shelter in the state to reach a 90% save rate.</p>
+<p>My first idea was more ambitious than the data allowed. I wanted to compare each state’s gap with the shortfall implied by its average save rate. Before looking at any results, I wrote down a gate of seven checks the comparison had to pass. It failed the one I’d marked as non-negotiable: the shelter gap is built on “live intakes” and the aggregate rate on “net intake,” and neither term is defined, so the two can’t be treated as comparable. The idea was dropped before any chart was built on it.</p>
+<p>Two other directions went the same way. How concentrated the gap is in a few large states had already been published by Wagopedia. A comparison of gap size against save rate in a handful of states looked promising until I tried to confirm that each pair of figures came from the same report. Most pairs couldn’t be confirmed.</p>
+</section>
+<section id="the-finding-nobody-asked-about" class="level2">
+<h2 class="anchored" data-anchor-id="the-finding-nobody-asked-about">The finding nobody asked about</h2>
+<p>What survived was smaller and stranger. The 51 entries share only 38 distinct gap values. Twenty-one entries, in eight groups, share a value with at least one other entry. And inside every one of those eight groups, the states are listed in alphabetical order.</p>
+<p>Those eight groups come in three kinds, and a chart has to keep them apart:</p>
+<ul>
+<li><strong>Exact zero</strong> (1 group of 4 states): every shelter in the state is at 90% or above.</li>
+<li><strong>A shared bound</strong> (1 group of 4 states): each was reported as “under 50,” so their real gaps may differ.</li>
+<li><strong>Equal rounded estimates</strong> (6 groups, 13 entries): the same published number, which doesn’t mean the same underlying gap.</li>
+</ul>
+<p>Nothing here says any state performs better or worse than another. The finding is about how the ranking is built, and the chart had to say only that.</p>
+</section>
+<section id="round-1-three-accurate-charts" class="level2">
+<h2 class="anchored" data-anchor-id="round-1-three-accurate-charts">Round 1: three accurate charts</h2>
+<p>Before rendering anything, I froze a decision rule: eight pass/fail criteria (all 51 entries named, ties drawn as one position, the three kinds visibly distinct, no good/bad cue, and so on), plus a tie-break if more than one design passed: fewest decoding elements. All three designs shared the same size, title, fonts and color encoding, so only the structure differed.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g1_rank_to_value.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="G1: each rank linked to its value, so tied ranks converge on one point."><img src="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g1_rank_to_value.png" class="img-fluid figure-img" alt="Slope-style chart linking 51 rank positions on the left to 38 value positions on the right; tied ranks converge."></a></p>
+<figcaption>G1: each rank linked to its value, so tied ranks converge on one point.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g2_value_strip.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="G2: a value strip, with entries that share a value stacked in one column."><img src="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g2_value_strip.png" class="img-fluid figure-img" alt="Strip of 38 value columns in order. Most columns hold one state; eight columns stack two to four states, colored by kind of tie."></a></p>
+<figcaption>G2: a value strip, with entries that share a value stacked in one column.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g3_bracketed_table.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="G3: a ranked table with brackets around tied groups."><img src="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g3_bracketed_table.png" class="img-fluid figure-img" alt="Ranked table of 51 states with brackets marking the eight tied groups."></a></p>
+<figcaption>G3: a ranked table with brackets around tied groups.</figcaption>
+</figure>
+</div>
+<p>G3’s values were accurate, but it failed two design criteria: tied entries sat in separate rows, and the collapse from 51 ranks to 38 values wasn’t visible from the shape of the chart. G1 and G2 both passed. The tie-break went to G2, six decoding elements to seven.</p>
+<p>An earlier G2 render had builder defects (a letterboxed panel and state codes instead of names). Those were fixed before any verdict, and the first version is kept in the repo, which is why you’ll find two G2 files there.</p>
+</section>
+<section id="the-rule-said-g2.-i-said-no." class="level2">
+<h2 class="anchored" data-anchor-id="the-rule-said-g2.-i-said-no.">The rule said G2. I said no.</h2>
+<p>By the rule, G2 had won. I didn’t build it.</p>
+<p>All three designs gave the same visual weight to all 51 entries. The surprising part, that eight out of eight tied groups were alphabetical, was there in each of them, but you had to go looking for it. The charts were correct, and the story was buried.</p>
+<p>I didn’t change the rule’s result to match my preference. I recorded G2 as the rule’s winner and logged my decision separately: no Round 1 design goes forward, and the finding and criteria stay exactly as they were. The rule did its job, which was to filter out designs that would mislead. It couldn’t tell me which design would make someone <em>see</em> the point, and it was never meant to.</p>
+</section>
+<section id="round-2-lead-with-the-pattern-or-with-one-example" class="level2">
+<h2 class="anchored" data-anchor-id="round-2-lead-with-the-pattern-or-with-one-example">Round 2: lead with the pattern, or with one example?</h2>
+<p>Round 2 tested two complete compositions under a new rule frozen before rendering. The same eight criteria applied, plus a first-read check: with the title and subtitle covered, could the body alone answer five questions? What’s unusual about the ranking? What pattern appears inside the groups? Is it isolated or recurring? How common is it? Are the three kinds distinguishable? This was a structured inspection, not a reader study.</p>
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g4_prevalence_first.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="G4, pattern first: open with “21 of 51”, then the groups."><img src="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g4_prevalence_first.png" class="img-fluid figure-img" alt="Draft opening with the statement that 21 of 51 entries share a published gap, followed by the eight groups and a rank strip."></a></p>
+<figcaption>G4, pattern first: open with “21 of 51”, then the groups.</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g5_example_first.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="G5, example first: open with one concrete pair, then the groups."><img src="https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g5_example_first.png" class="img-fluid figure-img" alt="Draft opening with 39 Oklahoma and 40 Tennessee in large type, both 9,700, followed by eight groups with large initials and a rank strip."></a></p>
+<figcaption>G5, example first: open with one concrete pair, then the groups.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>G4: pattern first</th>
+<th>G5: example first</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Opens with</td>
+<td>“21 of 51 entries share a published gap”</td>
+<td>39 Oklahoma, 40 Tennessee: both 9,700</td>
+</tr>
+<tr class="even">
+<td>First-read questions answered directly</td>
+<td>3 of 5</td>
+<td>4 of 5</td>
+</tr>
+<tr class="odd">
+<td>Missing from the body</td>
+<td>a cue to the alphabetical order</td>
+<td>the “21 of 51” count (easy to add)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Click either image to see it full size.</em></p>
+<p>Both passed all eight criteria. G5 offered the clearer starting point for the alphabetical pattern, and its missing count could easily be added to the rank strip.</p>
+<p>The lead pair wasn’t hand-picked either. The rule, set before the build, was to use the shared group furthest down the ranking. That gave Oklahoma and Tennessee at 9,700: an ordinary rounded estimate, with no zero or bound to explain before the reader gets to the point.</p>
+</section>
+<section id="from-draft-to-final" class="level2">
+<h2 class="anchored" data-anchor-id="from-draft-to-final">From draft to final</h2>
+<p>The build made the changes Round 2 had flagged: the “read the initials” instruction came out, “21 of 51 entries share a reported gap or upper bound” went onto the rank strip, the four “under 50” cells got a single dashed outline so they read as one shared bound rather than four items, and the headline lost the word “hidden,” which implied concealment that nobody had attempted.</p>
+<p>Two corrections came after I’d considered the chart locked:</p>
+<ul>
+<li><strong>Whose ranks are these?</strong> A final review showed that the numbers 1 to 51 are Wagopedia’s numbering. Best Friends’ own release lists the states without numbers and names the four no-kill states separately. The subtitle and caption now credit Wagopedia’s compilation.</li>
+<li><strong>Whose order is this?</strong> An outside reader assumed the chart itself had sorted each group alphabetically. It hadn’t. One line under the group heading now says so: “Each group is shown in its rank order, smallest gap first; the alphabetical order is already in the source list.”</li>
+</ul>
+<p>Neither correction changed the geometry. Both changed what a reader would believe, and the second one only came from someone else reading the chart.</p>
+</section>
+<section id="what-this-teaches" class="level2">
+<h2 class="anchored" data-anchor-id="what-this-teaches">What this teaches</h2>
+<div class="callout callout-style-simple callout-note no-icon callout-titled" title="Analytical correctness is the minimum, not the destination.">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Analytical correctness is the minimum, not the destination.
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A chart succeeds when it helps the reader see what matters, not just when it represents the data accurately. All three Round 1 charts were correct, and none of them showed the story.</p>
+</div>
+</div>
+<p>Four more lessons follow from that one.</p>
+<p><strong>Let rules decide what they can, and log when you override them.</strong> A frozen rule stops you from rationalizing a favorite design after the fact. When your judgment disagrees, keep the rule’s result on record and write down why you’re going another way. Then the override is a decision you can defend, not a quiet edit.</p>
+<p><strong>Lead with one concrete example, then show the pattern.</strong> Opening with Oklahoma and Tennessee gives the reader something specific to hold before you ask them to see the general case. It works when the example itself carries the structural clue: here, the same value and the alphabetical order in one pair.</p>
+<p><strong>Kill ideas early and cheaply.</strong> The comparison I wanted most died at a gate I’d written before seeing any results. Dropping it before building anything was better than a published chart resting on two figures that don’t measure the same thing.</p>
+<p><strong>Someone else will read it differently.</strong> The sharpest correction came from a reader after I thought the chart was finished. Build in time for that.</p>
+</section>
+<section id="see-how-it-was-built" class="level2">
+<h2 class="anchored" data-anchor-id="see-how-it-was-built">See how it was built</h2>
+<p>The full evaluation, both render scripts, the decision record and every stage image are in the <a href="https://github.com/poncest/TidyTuesday/tree/main/2026/Week_49">Week 49 folder</a> of my TidyTuesday repository. The original post with the final chart is <a href="https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_49.html">here</a>.</p>
+<p><em>Data: Best Friends Animal Society 2025 state rankings, compiled by Wagopedia, via TidyTuesday 2026 Week 49.</em></p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a><div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><pre class="sourceCode code-with-copy quarto-appendix-bibtex"><code class="sourceCode bibtex">@online{ponce2026,
+  author = {Ponce, Steven},
+  title = {When the {Right} {Chart} {Buries} the {Story}},
+  date = {2026-12-19},
+  url = {https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html},
+  langid = {en}
+}
+</code></pre><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-ponce2026" class="csl-entry quarto-appendix-citeas">
+Ponce, Steven. 2026. <span>“When the Right Chart Buries the
+Story.”</span> December 19. <a href="https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html">https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html</a>.
+</div></div></section></div> ]]></description>
+  <category>Behind the Viz</category>
+  <category>Lessons Learned</category>
+  <category>Long Read</category>
+  <guid>https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html</guid>
+  <pubDate>Sat, 19 Dec 2026 04:00:00 GMT</pubDate>
+  <media:content url="https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_49.png" medium="image" type="image/png" height="158" width="144"/>
+</item>
 <item>
   <title>The Inconsistency That Wasn’t</title>
   <dc:creator>Steven Ponce</dc:creator>

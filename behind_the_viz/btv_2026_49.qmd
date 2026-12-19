@@ -1,0 +1,133 @@
+---
+title: "When the Right Chart Buries the Story"
+subtitle: "Three accurate charts, one buried surprise, and the moment the scorecard and I disagreed."
+description: "A stage-by-stage look at TidyTuesday 2026 Week 49: how a shelter-rankings chart went from structure-first to example-first, and why passing the tests was not enough."
+date: "2026-12-19"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/behind_the_viz/btv_2026_49.html"
+categories: ["Behind the Viz", "Lessons Learned", "Long Read"]
+tags: ["TidyTuesday", "chart-design", "decision-rules", "rankings", "typography"]
+image: "/data_visualizations/TidyTuesday/2026/tt_2026_49.png"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "In this article"
+    lightbox: true
+editor_options:
+  chunk_output_type: inline
+execute:
+  freeze: true
+  eval: false
+  error: false
+  message: false
+  warning: false
+---
+
+## The destination
+
+![The final chart, TidyTuesday 2026 Week 49.](/data_visualizations/TidyTuesday/2026/tt_2026_49.png){fig-alt="Typographic chart titled 'The alphabet in the shelter rankings'. A large lead pair, 39 Oklahoma and 40 Tennessee, both at a no-kill gap of 9,700. Below, eight groups of states that share a reported gap, each with large initials that run in alphabetical order. A strip of 51 equal-width rank cells shows which ranks share a value, and an index lists the 30 states with unique values."}
+
+This is where Week 49 ended up: a chart about the alphabet. It didn't start there, and the path between the first idea and this image is more useful than the image itself. Three of the drafts along the way were accurate. Two of them passed every design criterion I set, and still, none was the chart I wanted to publish.
+
+This post walks through those stages using the images I actually rendered that week. None of them were redrawn for this post.
+
+## The data and the first idea
+
+The [TidyTuesday dataset](https://github.com/rfordatascience/tidytuesday/tree/main/data/2026/2026-12-08) was Best Friends Animal Society's 2025 state rankings, compiled by Wagopedia. For each of the 50 states and DC it gives a *no-kill gap*: how many more dogs and cats shelters would need to save for every shelter in the state to reach a 90% save rate.
+
+My first idea was more ambitious than the data allowed. I wanted to compare each state's gap with the shortfall implied by its average save rate. Before looking at any results, I wrote down a gate of seven checks the comparison had to pass. It failed the one I'd marked as non-negotiable: the shelter gap is built on "live intakes" and the aggregate rate on "net intake," and neither term is defined, so the two can't be treated as comparable. The idea was dropped before any chart was built on it.
+
+Two other directions went the same way. How concentrated the gap is in a few large states had already been published by Wagopedia. A comparison of gap size against save rate in a handful of states looked promising until I tried to confirm that each pair of figures came from the same report. Most pairs couldn't be confirmed.
+
+## The finding nobody asked about
+
+What survived was smaller and stranger. The 51 entries share only 38 distinct gap values. Twenty-one entries, in eight groups, share a value with at least one other entry. And inside every one of those eight groups, the states are listed in alphabetical order.
+
+Those eight groups come in three kinds, and a chart has to keep them apart:
+
+- **Exact zero** (1 group of 4 states): every shelter in the state is at 90% or above.
+- **A shared bound** (1 group of 4 states): each was reported as "under 50," so their real gaps may differ.
+- **Equal rounded estimates** (6 groups, 13 entries): the same published number, which doesn't mean the same underlying gap.
+
+Nothing here says any state performs better or worse than another. The finding is about how the ranking is built, and the chart had to say only that.
+
+## Round 1: three accurate charts
+
+Before rendering anything, I froze a decision rule: eight pass/fail criteria (all 51 entries named, ties drawn as one position, the three kinds visibly distinct, no good/bad cue, and so on), plus a tie-break if more than one design passed: fewest decoding elements. All three designs shared the same size, title, fonts and color encoding, so only the structure differed.
+
+![G1: each rank linked to its value, so tied ranks converge on one point.](https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g1_rank_to_value.png){fig-alt="Slope-style chart linking 51 rank positions on the left to 38 value positions on the right; tied ranks converge."}
+
+![G2: a value strip, with entries that share a value stacked in one column.](https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g2_value_strip.png){fig-alt="Strip of 38 value columns in order. Most columns hold one state; eight columns stack two to four states, colored by kind of tie."}
+
+![G3: a ranked table with brackets around tied groups.](https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/g3_bracketed_table.png){fig-alt="Ranked table of 51 states with brackets marking the eight tied groups."}
+
+G3's values were accurate, but it failed two design criteria: tied entries sat in separate rows, and the collapse from 51 ranks to 38 values wasn't visible from the shape of the chart. G1 and G2 both passed. The tie-break went to G2, six decoding elements to seven.
+
+An earlier G2 render had builder defects (a letterboxed panel and state codes instead of names). Those were fixed before any verdict, and the first version is kept in the repo, which is why you'll find two G2 files there.
+
+## The rule said G2. I said no.
+
+By the rule, G2 had won. I didn't build it.
+
+All three designs gave the same visual weight to all 51 entries. The surprising part, that eight out of eight tied groups were alphabetical, was there in each of them, but you had to go looking for it. The charts were correct, and the story was buried.
+
+I didn't change the rule's result to match my preference. I recorded G2 as the rule's winner and logged my decision separately: no Round 1 design goes forward, and the finding and criteria stay exactly as they were. The rule did its job, which was to filter out designs that would mislead. It couldn't tell me which design would make someone *see* the point, and it was never meant to.
+
+## Round 2: lead with the pattern, or with one example?
+
+Round 2 tested two complete compositions under a new rule frozen before rendering. The same eight criteria applied, plus a first-read check: with the title and subtitle covered, could the body alone answer five questions? What's unusual about the ranking? What pattern appears inside the groups? Is it isolated or recurring? How common is it? Are the three kinds distinguishable? This was a structured inspection, not a reader study.
+
+::: {layout-ncol=2}
+![G4, pattern first: open with "21 of 51", then the groups.](https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g4_prevalence_first.png){fig-alt="Draft opening with the statement that 21 of 51 entries share a published gap, followed by the eight groups and a rank strip."}
+
+![G5, example first: open with one concrete pair, then the groups.](https://raw.githubusercontent.com/poncest/TidyTuesday/main/2026/Week_49/decisions/cheap_render/r2_g5_example_first.png){fig-alt="Draft opening with 39 Oklahoma and 40 Tennessee in large type, both 9,700, followed by eight groups with large initials and a rank strip."}
+:::
+
+| | G4: pattern first | G5: example first |
+|---|---|---|
+| Opens with | "21 of 51 entries share a published gap" | 39 Oklahoma, 40 Tennessee: both 9,700 |
+| First-read questions answered directly | 3 of 5 | 4 of 5 |
+| Missing from the body | a cue to the alphabetical order | the "21 of 51" count (easy to add) |
+
+*Click either image to see it full size.*
+
+Both passed all eight criteria. G5 offered the clearer starting point for the alphabetical pattern, and its missing count could easily be added to the rank strip.
+
+The lead pair wasn't hand-picked either. The rule, set before the build, was to use the shared group furthest down the ranking. That gave Oklahoma and Tennessee at 9,700: an ordinary rounded estimate, with no zero or bound to explain before the reader gets to the point.
+
+## From draft to final
+
+The build made the changes Round 2 had flagged: the "read the initials" instruction came out, "21 of 51 entries share a reported gap or upper bound" went onto the rank strip, the four "under 50" cells got a single dashed outline so they read as one shared bound rather than four items, and the headline lost the word "hidden," which implied concealment that nobody had attempted.
+
+Two corrections came after I'd considered the chart locked:
+
+- **Whose ranks are these?** A final review showed that the numbers 1 to 51 are Wagopedia's numbering. Best Friends' own release lists the states without numbers and names the four no-kill states separately. The subtitle and caption now credit Wagopedia's compilation.
+- **Whose order is this?** An outside reader assumed the chart itself had sorted each group alphabetically. It hadn't. One line under the group heading now says so: "Each group is shown in its rank order, smallest gap first; the alphabetical order is already in the source list."
+
+Neither correction changed the geometry. Both changed what a reader would believe, and the second one only came from someone else reading the chart.
+
+## What this teaches
+
+::: {.callout-note appearance="minimal" title="Analytical correctness is the minimum, not the destination."}
+A chart succeeds when it helps the reader see what matters, not just when it represents the data accurately. All three Round 1 charts were correct, and none of them showed the story.
+:::
+
+Four more lessons follow from that one.
+
+**Let rules decide what they can, and log when you override them.** A frozen rule stops you from rationalizing a favorite design after the fact. When your judgment disagrees, keep the rule's result on record and write down why you're going another way. Then the override is a decision you can defend, not a quiet edit.
+
+**Lead with one concrete example, then show the pattern.** Opening with Oklahoma and Tennessee gives the reader something specific to hold before you ask them to see the general case. It works when the example itself carries the structural clue: here, the same value and the alphabetical order in one pair.
+
+**Kill ideas early and cheaply.** The comparison I wanted most died at a gate I'd written before seeing any results. Dropping it before building anything was better than a published chart resting on two figures that don't measure the same thing.
+
+**Someone else will read it differently.** The sharpest correction came from a reader after I thought the chart was finished. Build in time for that.
+
+## See how it was built
+
+The full evaluation, both render scripts, the decision record and every stage image are in the [Week 49 folder](https://github.com/poncest/TidyTuesday/tree/main/2026/Week_49) of my TidyTuesday repository. The original post with the final chart is [here](https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_49.html).
+
+*Data: Best Friends Animal Society 2025 state rankings, compiled by Wagopedia, via TidyTuesday 2026 Week 49.*
