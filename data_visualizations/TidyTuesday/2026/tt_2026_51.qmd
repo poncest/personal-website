@@ -1,0 +1,389 @@
+---
+title: "Reported treasure finds rose by 42%, but Norfolk didn't keep pace"
+subtitle: "England, Wales, and Northern Ireland. The 42% compares average finds a year in 2012 to 2014 and 2022 to 2024. Solid line: Norfolk's reported finds each year. Norfolk had the most reported finds in 12 of the 13 years shown. Dashed line: the national total's path, scaled to Norfolk's 2012 to 2014 average (where Norfolk would be at the national rate)."
+description: "Reported treasure finds in England, Wales, and Northern Ireland rose 42% between the 2012 to 2014 and 2022 to 2024 averages, but Norfolk, the usual leader, went from 116 to 114 a year. Norfolk's yearly counts are compared with the national total's path scaled to its starting average. Built in R with ggplot2, ggtext, and showtext."
+date: "2026-12-20"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/TidyTuesday/2026/tt_2026_51.html"
+categories: ["TidyTuesday", "2026"]
+chart-type: "Line"
+tags: [
+  "TidyTuesday",
+  "Line Chart",
+  "Benchmark",
+  "Counterfactual",
+  "Treasure",
+  "Archaeology",
+  "Portable Antiquities Scheme",
+  "Norfolk",
+  "Government Statistics",
+  "Annotation",
+  "ggtext",
+  "showtext",
+  "2026"
+]
+image: "thumbnails/tt_2026_51.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+![Norfolk's reported treasure finds each year, 2012 to 2024, against the national total's path scaled to Norfolk's 2012 to 2014 average. Data: DCMS Reported Treasure Finds, via TidyTuesday.](tt_2026_51.png){#fig-1 fig-alt="Line chart showing that reported treasure finds in England, Wales, and Northern Ireland rose 42% between the 2012 to 2014 and 2022 to 2024 yearly averages, while Norfolk, which had the most reported finds in 12 of the 13 years shown, stayed roughly level, from an average of 116 a year to 114. A solid line shows Norfolk's reported finds each year from 2012 to 2024; a dashed benchmark line shows the national total's path scaled to Norfolk's 2012 to 2014 average, where Norfolk would be at the national rate. The two lines stay close through 2016, then separate as the national total climbs. In 2024 Norfolk had 138 reported finds, its highest in the period, against a benchmark of 179 (54% above the 2012 to 2014 average), or 41 fewer. Counts are reported finds, not all treasure in the ground. Data: DCMS Reported Treasure Finds, via TidyTuesday."}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- The increase in reported finds came from areas other than Norfolk, the usual leader. Hampshire was the largest single contributor, accounting for about 14% of the increase.
+- The benchmark comparison is conservative. Excluding Norfolk raises the national growth ratio from 1.42 to 1.48 and Norfolk's benchmark annual average for 2022 to 2024 from 166 to 172. Norfolk remained below the benchmark across all five comparison windows, including one incorporating provisional 2025 data.
+- Reported finds reflect search activity, reporting, and recording practices, as well as what is in the ground. The data cannot explain why Norfolk did not keep pace with national growth.
+:::
+
+### [**Steps to Create this Chart**]{.mark}
+
+#### 1. Setup
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+#| cache: false
+
+suppressPackageStartupMessages({
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(
+    tidyverse, ggtext, showtext, scales, glue, ggview,
+    ragg, magick
+    )
+})
+
+# Source utility functions
+suppressMessages(source(here::here("R/utils/fonts.R")))
+source(here::here("R/utils/social_icons.R"))
+source(here::here("R/utils/image_utils.R"))
+source(here::here("R/themes/base_theme.R"))
+```
+
+#### 2. Load data
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+#| cache: false
+
+### |- figure settings ----
+fig_w    <- 10
+fig_h    <- 6.0
+fig_dpi  <- 320
+
+### |- fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+title_size   <- 26
+
+## Every field as character, no NA tokens. Convert types in TIDY.
+## The TidyTuesday file pads unavailable cells with 0 (see the decision record, section 2);
+## this chart uses only Norfolk (no unavailable cells 2012-2024) and yearly
+## all-row totals, which reproduce DCMS Table 1a exactly.
+tt_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-12-22/"
+treasure_raw <- read_csv(paste0(tt_url, "treasure.csv"),
+  col_types = cols(.default = col_character()), na = character(), show_col_types = FALSE
+)
+```
+
+#### 3. Explore data
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(treasure_raw)
+```
+
+#### 4. Tidy data
+
+```{r}
+#| label: tidy
+#| warning: false
+
+yrs_base <- 2012:2014
+yrs_late <- 2022:2024
+
+treasure <- treasure_raw |>
+  mutate(Year = as.integer(Year), n = as.integer(n)) |>
+  filter(Year %in% 2012:2024) # 2025 is provisional: not plotted
+
+### |- national totals (all rows, incl. finds with no recorded area) ----
+national <- treasure |>
+  summarise(national = sum(n), .by = Year) |>
+  arrange(Year)
+nat_base <- mean(national$national[national$Year %in% yrs_base])
+nat_late <- mean(national$national[national$Year %in% yrs_late])
+nat_pct <- round(100 * (nat_late / nat_base - 1))
+
+### |- Norfolk, and Norfolk if it had grown at the national rate ----
+norfolk <- treasure |>
+  filter(Area == "Norfolk") |>
+  select(Year, n) |>
+  arrange(Year)
+nf_base <- mean(norfolk$n[norfolk$Year %in% yrs_base])
+nf_late <- mean(norfolk$n[norfolk$Year %in% yrs_late])
+plot_df <- norfolk |>
+  left_join(national, by = "Year") |>
+  mutate(at_national_rate = nf_base * national / nat_base)
+
+### |- leader each year (Norfolk's standing) ----
+leaders <- treasure |> slice_max(n, n = 1, by = Year, with_ties = FALSE)
+n_years <- n_distinct(treasure$Year)
+nf_led <- sum(leaders$Area == "Norfolk")
+
+### |- end-of-line values ----
+last_yr <- max(plot_df$Year)
+nf_last <- plot_df$n[plot_df$Year == last_yr]
+rate_last <- round(plot_df$at_national_rate[plot_df$Year == last_yr])
+gap_last <- rate_last - nf_last # displayed values, so the label agrees with them
+gap_word <- if_else(gap_last > 0, "fewer", "more")
+bench_pct <- round(100 * (national$national[national$Year == last_yr] / nat_base - 1)) # the dashed line's own rise
+```
+
+#### 5. Chart parameters
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+#| cache: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    accent = "#722F37",
+    mark   = "#7A7068"
+  )
+)
+
+if (is.null(clrs$label)) clrs$label <- "#655C55"
+clrs$caption <- "#72685F"
+clrs$text    <- "#72685F"   # axis text, read by create_base_theme()
+col_ink <- clrs$title
+col_label <- clrs$label
+col_second <- clrs$caption
+col_accent <- clrs$palette$accent
+col_mark <- clrs$palette$mark
+
+### |- titles and caption ----
+title_text <- glue("Reported treasure finds rose by {nat_pct}%, but Norfolk didn't keep pace")
+
+base_span <- glue("{min(yrs_base)}\u2013{str_sub(max(yrs_base), 3)}")
+late_span <- glue("{min(yrs_late)}\u2013{str_sub(max(yrs_late), 3)}")
+subtitle_text <- glue(
+  "England, Wales, and Northern Ireland. The {nat_pct}% compares average finds a year in {base_span} and {late_span}.\n",
+  "Solid line: Norfolk's reported finds each year. Norfolk had the most reported finds in {nf_led} of the {n_years} years shown.\n",
+  "Dashed line: the national total's path, scaled to Norfolk's {base_span} average (where Norfolk would be at the national rate)."
+)
+
+avg_base_lab <- glue("{base_span} average: {round(nf_base)}\n(benchmark baseline)")
+avg_late_lab <- glue("{late_span} average: {round(nf_late)}")
+gap_lab <- glue("{abs(gap_last)} {gap_word} reported finds\nthan the benchmark")
+nf_end_lab <- glue("Norfolk: {nf_last} in {last_yr}")
+rate_end_lab <- glue("{last_yr} benchmark: {rate_last}\n(+{bench_pct}% vs. {base_span} average)")
+
+caption_note <- glue(
+  "Counts are reported finds, not all treasure in the ground. ",
+  "National totals include finds with no recorded area; 2025 (provisional) not shown."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_social_caption(
+    tt_year = 2026,
+    tt_week = 51,
+    source_text = "DCMS, Reported Treasure Finds, via TidyTuesday"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      face = "bold", family = title_family, size = title_size,
+      color = col_ink, margin = margin(b = 8)
+    ),
+    plot.subtitle = element_text(
+      family = fonts$subtitle, size = 10.5, color = col_second,
+      lineheight = 1.3, margin = margin(b = 14)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 6.6, color = col_second,
+      lineheight = 1.35, margin = margin(t = 12)
+    ),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    panel.grid.major.y = element_line(color = "#E6E2DA", linewidth = 0.3),
+    axis.title = element_blank(),
+    axis.ticks = element_blank(),
+    plot.margin = margin(14, 20, 8, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### 6. Plot
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- main plot ----
+p <- ggplot(plot_df, aes(Year)) +
+  # Geoms
+  geom_line(aes(y = at_national_rate), color = col_mark, linewidth = 0.7, linetype = "22") +
+  geom_line(aes(y = n), color = col_accent, linewidth = 1.1) +
+  geom_point(aes(y = n), color = col_accent, size = 1.9) +
+  # Period averages: 2012-14 is where the dashed line starts 
+  annotate("segment",
+    x = mean(yrs_base), xend = mean(yrs_base), y = nf_base + 3, yend = nf_base + 24,
+    color = col_label, linewidth = 0.35
+  ) +
+  annotate("text",
+    x = mean(yrs_base), y = nf_base + 27, label = avg_base_lab,
+    family = fonts$text, size = 3.0, color = col_label, vjust = 0, lineheight = 1.1
+  ) +
+  annotate("segment",
+    x = min(yrs_late) - 0.15, xend = max(yrs_late) + 0.15, y = nf_late, yend = nf_late,
+    color = col_label, linewidth = 0.5
+  ) +
+  annotate("text",
+    x = last_yr + 0.25, y = nf_late - 4, label = avg_late_lab,
+    family = fonts$text, size = 3.0, color = col_label, hjust = 0, vjust = 1
+  ) +
+  # 2024 gap bracket
+  annotate("segment",
+    x = last_yr + 0.12, xend = last_yr + 0.12, y = nf_last + 2, yend = rate_last - 2,
+    color = col_label, linewidth = 0.4
+  ) +
+  annotate("segment",
+    x = last_yr + 0.07, xend = last_yr + 0.17, y = c(nf_last + 2, rate_last - 2),
+    yend = c(nf_last + 2, rate_last - 2), color = col_label, linewidth = 0.4
+  ) +
+  annotate("text",
+    x = last_yr + 0.25, y = (nf_last + rate_last) / 2, label = gap_lab,
+    family = fonts$text, size = 3.0, color = col_label, hjust = 0, lineheight = 1.1
+  ) +
+  # End labels
+  annotate("text",
+    x = last_yr + 0.25, y = rate_last + 1, label = rate_end_lab,
+    family = fonts$text, size = 3.2, color = col_label, hjust = 0, vjust = 0, lineheight = 1.05
+  ) +
+  annotate("text",
+    x = last_yr + 0.25, y = nf_last, label = nf_end_lab,
+    family = fonts$text, size = 3.4, color = col_accent, fontface = "bold", hjust = 0
+  ) +
+  # Scales
+  scale_x_continuous(breaks = seq(2012, 2024, 2), expand = expansion(mult = c(0.02, 0.24))) +
+  scale_y_continuous(limits = c(0, 200), breaks = seq(0, 200, 50), expand = expansion(mult = c(0, 0.02))) +
+  coord_cartesian(clip = "off") +
+  # Labs
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+
+```
+
+#### 7. Save
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "TidyTuesday", "2026", "tt_2026_51.png")
+thumb_path <- here::here("data_visualizations", "TidyTuesday", "2026", "thumbnails", "tt_2026_51.png")
+
+# Full-size version, for the QMD figure
+ggview::save_ggplot(plot = p, file   = main_path, width  = fig_w,
+    height = fig_h, units  = "in", dpi = fig_dpi)
+
+# Reduced-size thumbnail, for the YAML `image:` field
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### 8. Reproduce
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`tt_2026_51.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/TidyTuesday/2026/tt_2026_51.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+**Primary:** Department for Culture, Media and Sport (DCMS), Reported Treasure Finds 2024 and 2025 Data Tables (Tables 1a to 1d), published December 10, 2026. Figures for 2025 are provisional. The 1997 to 2008 summary workbook was used for validation only.
+
+**Source:** TidyTuesday 2026 Week 51, curated by Nicola Rennie.
+
+**Analysis:**
+
+- The chart uses Norfolk's yearly counts and the national total (Table 1a, which includes finds with no recorded area), 2012 to 2024. The TidyTuesday file matches all 1,075 numeric county-year cells and every annual total in the DCMS tables. It also fills unavailable cells with 0 (129 such zeros in 2012 to 2025, 121 in 1998 to 2008); none of them enter this chart.
+- Benchmark: Norfolk's 2012 to 2014 average (116) multiplied by each year's national total divided by the national 2012 to 2014 average (997). The national average rose from 997 to 1,419 a year by 2022 to 2024 (+42%); the 2024 benchmark is 179 (+54%), against Norfolk's 138.
+- Norfolk had the most reported finds in 12 of the 13 years (Hampshire led in 2019); the narrowest lead was 7 finds, in 2017.
+- Robustness: excluding Norfolk from the benchmark raises the national ratio from 1.42 to 1.48 and Norfolk's expected 2022 to 2024 average from 166 to 172. Norfolk stays below the benchmark in all five comparison windows tested, including one ending in provisional 2025.
+- Where the rise came from (DCMS county cells; Unknown excluded; Leicestershire with Rutland and Gloucestershire with Somerset merged across their reporting changes): a net rise of about 420 finds a year. Hampshire was the largest contributor (about 14%), and the five largest gave 45% in the main window, but up to 62% in one alternative window, so the spread is mixed rather than even.
+- Supporting finding: Wales's reported finds grew 2.86 times between the two periods, against 1.38 for England, and 2.53 times without its largest contributor (Powys). The counts are small (about 28 a year at the start).
+
+**Claim limits:** these are reported finds, not all treasure in the ground or search effort; the pattern is descriptive, with no tested cause. Recording arrangements in Wales changed during the period, so its growth can't be attributed. Areas differ in size, so the chart compares growth rates, not levels. The 1998 to 2008 table uses earlier boundaries and has an internal discrepancy (Wales, 2003), so it is context only.
+:::
+
+::: {.callout-tip collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
