@@ -1,0 +1,476 @@
+---
+title: "Count every verse, and services' share of the cost falls from nearly two-thirds to under half"
+subtitle: "PNC's 2026 Christmas Price Index prices one set of each gift. Across every verse, the song delivers 78 sets (364 gifts). The services (maids, ladies, lords, pipers and drummers) arrive last, so they are received the fewest times."
+description: "Services made up 65.8% of the cost of one set of each gift in PNC's Christmas Price Index, but 45.2% once every verse is counted, because they arrive last and repeat least. Each set price is multiplied by the verses the gift arrives in. Built in R with ggplot2, patchwork and ggtext."
+date: "2026-12-21"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/MakeoverMonday/2026/mm_2026_51.html"
+categories: ["MakeoverMonday", "2026"]
+chart-type: "Mixed panels"
+component-chart-types: ["Heatmap / matrix", "Bar"]
+tags: [
+  "makeover-monday",
+  "2026",
+  "twelve-days-of-christmas",
+  "christmas-price-index",
+  "pnc",
+  "holiday",
+  "repetition",
+  "composition",
+  "matrix",
+  "bar-chart",
+  "100-percent-stacked-bar",
+  "patchwork",
+  "ggtext"
+]
+image: "thumbnails/mm_2026_51.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+```{r}
+#| label: setup-links
+#| include: false
+
+# CENTRALIZED LINK MANAGEMENT
+
+## Weekly inputs (the only lines to edit) ----
+current_year   <- 2026
+current_week   <- 51
+mm_slug        <- "twelve-days-of-christmas"
+source_article <- "https://www.pnc.com/en/about-pnc/topics/pnc-christmas-price-index.html"   # SOURCE ARTICLE on the MM page
+data_source    <- "https://www.pnc.com/en/about-pnc/topics/pnc-christmas-price-index.html"   # DATA SOURCE on the MM page
+
+## Derived (don't edit) ----
+project_id     <- sprintf("mm_%d_%02d", current_year, current_week)
+project_file   <- paste0(project_id, ".qmd")
+mm_page        <- paste0("https://makeovermonday.vercel.app/dataset/", mm_slug)
+chart_original <- sprintf(
+"https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/%d/Week_%02d/original_chart.png", current_year, current_week)
+repo_main      <- "https://github.com/poncest/personal-website/"
+repo_file      <- paste0(
+  repo_main, "blob/master/data_visualizations/MakeoverMonday/",
+  current_year, "/", project_file
+)
+
+## Helper ----
+create_link <- function(text, url) paste0("[", text, "](", url, ")")
+```
+
+### Original
+
+The original visualization comes from [MM Week 51 source](https://www.pnc.com/en/about-pnc/topics/pnc-christmas-price-index.html)
+
+![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_51/original_chart.png)
+
+### Makeover
+
+![The Twelve Days of Christmas as a triangle of gift sets by verse, with each gift's set price multiplied by its verses, its total cost across all verses, and each group's share of the cost. Services are the five gifts of people: maids, ladies, lords, pipers and drummers. Data: PNC Christmas Price Index 2026.{#fig-1 fig-alt="Three-part chart titled 'Count every verse, and services' share of the cost falls from nearly two-thirds to under half.' Services made up 65.8% of the cost of one set of each gift in PNC's 2026 Christmas Price Index, but 45.2% across every verse of the song, while bird gifts rose from 31.1% to 48.9% and gold rings from 3.1% to 5.9%. On the left, a triangle of 78 squares shows each gift's sets by verse: the partridge appears in all 12 verses, the drummers in one, and the five service gifts, in burgundy, fill the short rows at the bottom. A middle column shows the set price for each gift, and bars show each gift's cost across every verse: swans lead at 80,325 dollars, ahead of lords at 51,000 dollars, although a set of lords costs more. Data: PNC Christmas Price Index 2026."}](mm_2026_51.png){#fig-1}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- PNC's index and the full song answer different questions. The index prices one set of each gift, while the song gives greater weight to gifts introduced earlier. This changes which category accounts for the largest share of the cost.
+- A smaller share does not mean a lower cost. Services cost $34,876 for one set of each gift and $101,157 across every verse: about 2.9 times as much, while the total grows about 4.2 times, so their share falls.
+- The prices are PNC's 2026 estimates for each gift set, including the pear tree with the partridge. The estimated cost of services should not be interpreted as individual workers' earnings.
+:::
+
+### [**Steps to Create this Chart**]{.mark}
+
+#### 1. Setup
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+  if (!require("pacman")) install.packages("pacman")
+  pacman::p_load(
+  tidyverse, ggtext, showtext, scales, glue,
+  ggview, magick, janitor, readxl, patchwork
+)
+})
+
+# Source utility functions
+suppressMessages(
+  source(here::here("R/utils/fonts.R")))
+  source(here::here("R/utils/social_icons.R"))
+  source(here::here("R/themes/base_theme.R"))
+
+### |- figure size ----
+fig_w    <- 10
+fig_h    <- 9.6       
+fig_dpi  <- 320
+
+### |-  fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+text_family  <- fonts$text
+title_size   <- 25
+```
+
+#### 2. Load data
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+
+## Every field as character, no NA tokens. tweet_id is unusable (Excel export,
+raw_data <- read_excel(
+  here::here("data/MakeoverMonday/2026/twelve_days_of_christmas.xlsx"),
+  col_types = "text", na = character()
+)
+
+groups <- read_csv(
+  here::here("data/MakeoverMonday/2026/mm_2026_51_gift_groups.csv"),
+  col_types = cols(.default = col_character()), na = character(), show_col_types = FALSE
+)
+```
+
+#### 3. Explore data
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(raw_data)
+glimpse(groups)
+```
+
+#### 4. Tidy data
+
+```{r}
+#| label: tidy
+#| warning: false
+
+gift_lab <- c(
+  "Partridge in a pear tree", "Turtle doves", "French hens", "Calling birds",
+  "Gold rings", "Geese a-laying", "Swans a-swimming", "Maids a-milking",
+  "Ladies dancing", "Lords a-leaping", "Pipers piping", "Drummers drumming"
+)
+
+gifts <- raw_data |>
+  set_names(c("day", "gift", "set_price")) |>
+  mutate(day = as.integer(day), set_price = as.numeric(set_price)) |>
+  left_join(mutate(groups, day = as.integer(day)) |> select(day, group, gift_check = gift), by = "day") |>
+  mutate(
+    lab            = gift_lab[day],
+    times_received = 13L - day,                 # verses in which this set arrives
+    song_cost      = set_price * times_received,
+    is_service     = group == "Services"
+  )
+
+## one square per set arriving in a verse 
+cells <- gifts |>
+  select(day, group, is_service) |>
+  cross_join(tibble(verse = 1:12)) |>
+  filter(verse >= day)
+
+grp_levels <- c("Services", "Bird gifts", "Gold rings")
+shares <- gifts |>
+  summarise(once = sum(set_price), song = sum(song_cost), .by = group) |>
+  pivot_longer(c(once, song), names_to = "basis", values_to = "usd") |>
+  mutate(pct = usd / sum(usd), .by = basis) |>
+  mutate(group = factor(group, grp_levels))
+
+### |- reader-facing numbers (built from the data) ----
+index_usd <- sum(gifts$set_price)
+song_usd  <- sum(gifts$song_cost)
+n_sets    <- nrow(cells)
+n_gifts   <- sum(gifts$day * gifts$times_received)
+svc_once  <- shares |> filter(group == "Services", basis == "once") |> pull(pct)
+svc_song  <- shares |> filter(group == "Services", basis == "song") |> pull(pct)
+fmt_pct   <- function(x) percent(x, accuracy = 0.1)
+fmt_usd   <- function(x) dollar(x, accuracy = 1)
+fmt_cents <- function(x) dollar(x, accuracy = 0.01)
+
+gifts <- gifts |>
+  mutate(
+    price_lab = glue("{times_received} \u00d7 {fmt_cents(set_price)}"),
+    cost_lab  = fmt_usd(song_cost)
+  )
+
+basis_lab <- c(
+  once = glue("**One set of each gift** \u00b7 the index, {fmt_usd(index_usd)}"),
+  song = glue("**Every verse** \u00b7 {n_gifts} gifts, {fmt_usd(song_usd)}")
+)
+```
+
+#### 5. Chart parameters
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(
+    services = "#722F37",
+    birds    = "#7A7068",
+    rings    = "#A8843C",
+    pale     = "#928A80"
+  )
+)
+col_ink <- clrs$title
+col_label <- clrs$label
+col_second <- clrs$caption
+col_svc <- clrs$palette$services
+col_bird <- clrs$palette$birds
+col_ring <- clrs$palette$rings
+col_pale <- clrs$palette$pale
+grp_col <- c("Services" = col_svc, "Bird gifts" = col_bird, "Gold rings" = col_ring)
+span <- function(txt, col) glue("<span style='color:{col}'>**{txt}**</span>")
+
+### |- titles and caption ----
+title_text <- "Count every verse, and services' share of the cost falls from nearly two-thirds to under half"
+
+subtitle_text <- glue(
+  "PNC's 2026 Christmas Price Index prices one set of each gift. ",
+  "Across every verse, the song delivers {n_sets} sets ({n_gifts} gifts). ",
+  "The {span('services', col_svc)} (maids, ladies, lords, pipers and drummers) arrive last, ",
+  "so they are received the fewest times."
+)
+
+caption_note <- glue(
+  "Set prices are PNC's 2026 estimates for one set of each gift; the partridge's includes the pear tree. ",
+  "Services are PNC's estimated prices for the people's services. ",
+  "Cost across every verse = sets \u00d7 set price, rounded to the dollar."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_mm_caption(
+    mm_year = 2026,
+    mm_week = 51,
+    source_text = "PNC Christmas Price Index"
+  )
+)
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_textbox_simple(
+      family = title_family, size = title_size, color = col_ink,
+      lineheight = 1.05, margin = margin(b = 14), width = unit(1, "npc")
+    ),
+    plot.subtitle = element_textbox_simple(
+      family = fonts$subtitle, size = 11.5, color = col_second,
+      lineheight = 1.35, margin = margin(b = 18), width = unit(1, "npc")
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 7, color = col_second,
+      lineheight = 1.35, margin = margin(t = 12), width = unit(1, "npc")
+    ),
+    panel.grid = element_blank(),
+    axis.ticks = element_blank(),
+    axis.title = element_blank(),
+    axis.text = element_text(family = text_family, size = 9.5, color = col_second),
+    plot.margin = margin(16, 20, 10, 20) 
+  )
+)
+
+theme_set(weekly_theme)
+
+panel_head <- theme(
+  plot.title = element_textbox_simple(
+    family = text_family, size = 10.5, color = col_label,
+    face = "bold", halign = 0, margin = margin(b = 6)
+  ),
+  plot.margin = margin(4, 4, 4, 4)
+)
+y_rows <- scale_y_reverse(limits = c(12.6, 0.4), expand = c(0, 0))
+```
+
+#### 6. Plot
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- panel 1: the song's triangle ----
+p_tri <- ggplot(cells, aes(verse, day)) +
+  geom_tile(aes(fill = I(if_else(is_service, col_svc, col_pale))),
+    width = 0.84, height = 0.84
+  ) +
+  scale_x_continuous(breaks = 1:12, position = "top", expand = c(0.01, 0.01)) +
+  scale_y_reverse(limits = c(12.6, 0.4), expand = c(0, 0), breaks = 1:12, labels = gift_lab) +
+  labs(title = "Verse 1 to 12: one square = one set arriving") +
+  panel_head +
+  theme(
+    axis.text.y = element_text(color = col_label, size = 10, hjust = 1),
+    axis.text.x.top = element_text(size = 8.5, color = col_second)
+  )
+
+### |- panel 2: verses x set price ----
+p_price <- ggplot(gifts, aes(1, day)) +
+  geom_text(aes(label = price_lab),
+    hjust = 1, family = text_family,
+    size = 3.3, color = col_label
+  ) +
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  y_rows +
+  labs(title = "Sets \u00d7 price") +
+  panel_head +
+  theme(
+    axis.text = element_blank(),
+    plot.title = element_textbox_simple(
+      family = text_family, size = 10.5, color = col_label,
+      face = "bold", halign = 1, margin = margin(b = 6)
+    )
+  )
+
+### |- panel 3: whole-song cost ----
+p_cost <- ggplot(gifts, aes(song_cost, day)) +
+  geom_col(aes(fill = I(grp_col[group])), orientation = "y", width = 0.72) +
+  geom_text(aes(label = cost_lab),
+    hjust = 0, nudge_x = 1200, family = text_family,
+    size = 3.3, color = col_label
+  ) +
+  scale_x_continuous(limits = c(0, 100000), expand = c(0, 0)) +
+  y_rows +
+  labs(title = "= Cost across every verse") +
+  panel_head +
+  theme(axis.text = element_blank())
+
+### |- panel 4: share of the cost ----
+strip <- shares |>
+  mutate(row = if_else(basis == "once", 2.4, 1)) |>
+  arrange(row, group) |>
+  mutate(x_end = cumsum(pct), x_mid = x_end - pct / 2, .by = row)
+ring_lab <- strip |> filter(group == "Gold rings")
+
+p_share <- ggplot(strip) +
+  geom_rect(aes(
+    xmin = x_end - pct, xmax = x_end, ymin = row - 0.34, ymax = row + 0.34,
+    fill = I(grp_col[as.character(group)])
+  ), color = clrs$background, linewidth = 0.6) +
+  geom_text(
+    data = filter(strip, group != "Gold rings"),
+    aes(x_mid, row, label = glue("{group} {fmt_pct(pct)}")),
+    family = text_family, size = 4, color = "white", fontface = "bold"
+  ) +
+  geom_text(
+    data = ring_lab, aes(1, row + 0.46, label = glue("Gold rings {fmt_pct(pct)}")),
+    hjust = 1, vjust = 0, family = text_family, size = 3.1, color = col_label
+  ) +
+  geom_richtext(
+    data = distinct(strip, basis, row),
+    aes(0, row + 0.46, label = basis_lab[basis]), hjust = 0, vjust = 0,
+    family = text_family, size = 3.5, color = col_label, fill = NA,
+    label.color = NA, label.padding = unit(0, "pt")
+  ) +
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0.6, 3.12), expand = c(0, 0)) +
+  coord_cartesian(clip = "off") +
+  labs(title = "Share of the cost") +
+  panel_head +
+  theme(axis.text = element_blank())
+
+### |- combine ----
+p <- (p_tri + p_price + p_cost + plot_layout(widths = c(1.3, 0.42, 1))) /
+  free(p_share) + # strip spans the full width (Ma: no leftover margin)
+  plot_layout(heights = c(2.5, 1.1)) +
+  plot_annotation(
+    title = title_text, subtitle = subtitle_text, caption = caption_text,
+    theme = weekly_theme
+  )
+```
+
+#### 7. Save
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "MakeoverMonday", "2026", "mm_2026_51.png")
+thumb_path <- here::here("data_visualizations", "MakeoverMonday", "2026", "thumbnails", "mm_2026_51.png")
+
+# Full-size version, for the QMD figure
+save_ggplot(
+  plot = p,
+  file = main_path,
+  width = fig_w, height = fig_h,
+  units = "in", dpi = fig_dpi
+)
+
+# Reduced-size thumbnail
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### 8. Reproduce
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`mm_2026_51.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/MakeoverMonday/2026/mm_2026_51.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+- **Primary data:** PNC Financial Services Group, [PNC Christmas Price Index](https://www.pnc.com/en/about-pnc/topics/pnc-christmas-price-index.html), 2026 estimates. The MakeoverMonday file matches PNC's published set prices for all 12 gifts and reproduces its three totals: one set of each gift, $52,983.24; the True Cost of Christmas, 364 gifts, $223,602.76; and the core index without swans, $39,595.74.
+- **Source:** MakeoverMonday 2026 Week 51.
+- **Definitions:** a set is one day's gift (for example, seven swans). A gift introduced on day d arrives in 13 minus d verses, so the song delivers 78 sets, or 364 individual gifts. Cost across every verse is the set price times the number of sets. Groups are assigned by what the gift is, not by its day: services (maids, ladies, lords, pipers, drummers), bird gifts (partridge, doves, hens, calling birds, geese, swans) and gold rings.
+- **Analysis:** checks behind every figure are in the [decision record](https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_51/decisions/mm_2026_51_decision_record.R); the grouping is generated by [`mm_2026_51_build_groups.R`](https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_51/decisions/mm_2026_51_build_groups.R).
+- **Claim limits:** prices are PNC's estimates for one set of each gift, not per item, and the partridge's price includes the pear tree. Services are PNC's estimated prices for those services, not what the people are paid. The chart describes the song's arithmetic, not anyone's actual spending.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_social_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
