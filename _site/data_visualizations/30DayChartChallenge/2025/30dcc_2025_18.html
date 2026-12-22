@@ -77,9 +77,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-6a50bd621f08fdc5c26e43d254df0a90.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-9bb97a17f7f7c16b5c10ebeb15fb5dd8.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
 <link href="../../../site_libs/bootstrap/bootstrap-dark-155daf1220fcf0c4bf30836b587791c2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-46fa200c0b2315e119409ebd3971a4f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-9bb97a17f7f7c16b5c10ebeb15fb5dd8.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <link href="../../../site_libs/quarto-contrib/fontawesome6-0.1.0/all.css" rel="stylesheet">
 <link href="../../../site_libs/quarto-contrib/fontawesome6-0.1.0/latex-fontsize.css" rel="stylesheet"><script id="quarto-search-options" type="application/json">{
   "location": "navbar",
@@ -1555,6 +1555,17 @@ loaded via a namespace (and not attached):
 // decorative (alt="") unless the post sets image-alt.
 document.querySelectorAll("img.thumbnail-image:not([alt])").forEach(function (img) {
   img.setAttribute("alt", "");
+});
+// Phone menu button (Batch 13): Quarto gives it role="menu", so screen
+// readers miss that it is a button and whether it is open. Drop the role.
+document.querySelectorAll(".navbar-toggler[role='menu']").forEach(function (el) {
+  el.removeAttribute("role");
+});
+// Navbar icons next to a text label (Resume, Email) are decorative.
+document.querySelectorAll("#quarto-header a.nav-link > i.bi[role='img']:not([aria-label])").forEach(function (el) {
+  if (!el.parentElement.textContent.trim()) return;
+  el.removeAttribute("role");
+  el.setAttribute("aria-hidden", "true");
 });
 // Footer copyright: keep the end year current (HTML fallback: 2026).
 document.querySelectorAll(".footer-year").forEach(function (el) {
