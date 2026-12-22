@@ -142,7 +142,38 @@ a.quarto-title-author-orcid {
 // Tablets: the footer is one row, but its text wraps, so the button touched the icons.
 @media (min-width: 768px) and (max-width: 991.98px) {
     body #quarto-back-to-top {
-        bottom: 3.5rem;
+        bottom: 4.5rem;
+    }
+}
+
+// Footer notice links (Batch 13): Privacy, Accessibility, Licensing. Above
+// Source and Issues on phones and tablets, on the same row from 992px.
+.footer-notices a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 24px;
+    min-height: 24px;
+}
+// Source and Issues: same 24px height, now that a row of links sits above them.
+.footer-notices + p a {
+    display: inline-block;
+    line-height: 24px;
+}
+// Links inside code (functions linked to their documentation): underlined, so
+// they aren't told apart by color alone. Line-number anchors are left alone.
+code.sourceCode a[href^="http"] {
+    text-decoration: underline;
+}
+@media (min-width: 992px) {
+    .nav-footer-right {
+        white-space: nowrap;
+    }
+    .footer-notices,
+    .footer-notices + p {
+        display: inline-block;
+    }
+    .footer-notices {
+        margin-right: 0.75rem;
     }
 }
 
@@ -642,4 +673,19 @@ main .post-share {
     text-transform: none;
     letter-spacing: normal;
     font-size: 0.85rem;
+}
+
+
+// CODE COLORS (Batch 13)
+// Quarto's light-mode green and olive are just under 4.5:1 on surface-alt
+// (4.45 and 4.26). Slightly darker: 4.95 and 4.70. Dark mode is unchanged.
+body.quarto-light code span.st,
+body.quarto-light code span.ss,
+body.quarto-light code span.vs,
+body.quarto-light code span.ch {
+    color: #1e7148;
+}
+
+body.quarto-light code span.at {
+    color: #5f6d20;
 }

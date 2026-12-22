@@ -18,5 +18,6 @@ This website showcases my work in R programming, data visualizations, and relate
 
 ## Licenses
 
-- Figures are licensed under Creative Commons [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0).
-- Codes are licensed under [MIT License](https://github.com/poncest/personal-website/blob/main/LICENSE).
+- **Charts and written content:** my original work is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- **Code:** my original code is licensed under the [MIT License](LICENSE). Parts of the site come from a template by Zeki Akyol, also under MIT.
+- **Not covered:** datasets, third-party images, fonts, icons and software. These follow their owners' terms.
