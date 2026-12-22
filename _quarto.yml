@@ -119,6 +119,17 @@ format:
           document.querySelectorAll("img.thumbnail-image:not([alt])").forEach(function (img) {
             img.setAttribute("alt", "");
           });
+          // Phone menu button (Batch 13): Quarto gives it role="menu", so screen
+          // readers miss that it is a button and whether it is open. Drop the role.
+          document.querySelectorAll(".navbar-toggler[role='menu']").forEach(function (el) {
+            el.removeAttribute("role");
+          });
+          // Navbar icons next to a text label (Resume, Email) are decorative.
+          document.querySelectorAll("#quarto-header a.nav-link > i.bi[role='img']:not([aria-label])").forEach(function (el) {
+            if (!el.parentElement.textContent.trim()) return;
+            el.removeAttribute("role");
+            el.setAttribute("aria-hidden", "true");
+          });
           // Footer copyright: keep the end year current (HTML fallback: 2026).
           document.querySelectorAll(".footer-year").forEach(function (el) {
             el.textContent = new Date().getFullYear();
