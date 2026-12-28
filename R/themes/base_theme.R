@@ -9,9 +9,10 @@ get_theme_colors <- function(palette = NULL) {
     # Warm cream base replaces flat gray — pairs with burgundy anchor
     background = "#F5F3EE",   # --cream  (was #f9f9f9)
     title      = "#2C2825",   # --ink    (was gray20)
-    subtitle   = "#7A7068",   # --stone  (was gray30)
-    text       = "#7A7068",   # --stone  (was gray30)
-    caption    = "#7A7068",   # --stone  (was gray40)
+    label      = "#655C55",   # primary supporting text: numeric labels, key annotations
+    subtitle   = "#72685F",   # secondary text
+    text       = "#72685F",   # secondary text
+    caption    = "#72685F",   # secondary text
     palette    = palette      # overridden weekly as before
   )
 }
