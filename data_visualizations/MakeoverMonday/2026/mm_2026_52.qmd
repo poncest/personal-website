@@ -1,0 +1,398 @@
+---
+title: "Measles came back. How far back?"
+subtitle: "So far in 2026, the US has reported more measles cases than in the previous 26 years combined."
+description: "The US reported more measles cases in 2026, through December 17, than in 2000 to 2025 combined, yet that total equals about one week of an average pre-vaccine year. Compares reported cases with the 1953 to 1962 annual average, unadjusted for population growth. Built in R with ggplot2, ggtext, and showtext."
+date: "2026-12-28"
+author:
+  - name: "Steven Ponce"
+    url: "https://stevenponce.netlify.app"
+citation:
+  url: "https://stevenponce.netlify.app/data_visualizations/MakeoverMonday/2026/mm_2026_52.html"
+categories: ["MakeoverMonday", "2026"]
+chart-type: "Bar"
+tags: [
+  "makeover-monday",
+  "bar-chart",
+  "measles",
+  "vaccines",
+  "public-health",
+  "infectious-disease",
+  "united-states",
+  "historical-comparison",
+  "scale-comparison",
+  "annotation",
+  "ggtext",
+  "2026"
+]
+image: "thumbnails/mm_2026_52.png"
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    code-link: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+editor_options: 
+  chunk_output_type: inline
+execute: 
+  freeze: true
+  cache: false
+  error: false
+  message: false
+  warning: false
+  eval: true
+---
+
+```{r}
+#| label: setup-links
+#| include: false
+
+# CENTRALIZED LINK MANAGEMENT
+
+## Weekly inputs (the only lines to edit) ----
+current_year   <- 2026
+current_week   <- 52
+mm_slug        <- "measles-came-back"
+source_article <- "https://ourworldindata.org/measles-vaccines-save-lives"   # SOURCE ARTICLE on the MM page
+data_source    <- "https://ourworldindata.org/grapher/number-of-measles-cases"   # DATA SOURCE on the MM page
+
+## Derived (don't edit) ----
+project_id     <- sprintf("mm_%d_%02d", current_year, current_week)
+project_file   <- paste0(project_id, ".qmd")
+mm_page        <- paste0("https://makeovermonday.vercel.app/dataset/", mm_slug)
+chart_original <- sprintf(
+"https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/%d/Week_%02d/original_chart.png", current_year, current_week)
+repo_main      <- "https://github.com/poncest/personal-website/"
+repo_file      <- paste0(
+  repo_main, "blob/master/data_visualizations/MakeoverMonday/",
+  current_year, "/", project_file
+)
+
+## Helper ----
+create_link <- function(text, url) paste0("[", text, "](", url, ")")
+```
+
+### Original
+
+The original visualization comes from [MM Week 52 source](https://ourworldindata.org/measles-vaccines-save-lives)
+
+![Original visualization](https://raw.githubusercontent.com/poncest/MakeoverMonday/refs/heads/master/2026/Week_52/original_chart.png)
+
+### Makeover
+
+![Reported US measles cases in 2026, compared with 2000 to 2025 combined and with an average pre-vaccine year (the mean of 1953 to 1962). Data: [CDC, with major processing by Our World in Data](https://ourworldindata.org/grapher/number-of-measles-cases).](mm_2026_52.png){#fig-1 fig-alt="Bar chart titled 'Measles came back. How far back?' The US reported 9,210 measles cases in 2026 through December 17, more than the 6,774 reported in 2000 to 2025 combined. Two horizontal bars compare the totals, with 2026 in burgundy and the earlier years in gray. Two thin lines connect the 2026 bar to a strip of 52 weekly segments below, which represents one average year before the 1963 vaccine: 530,216 reported cases. On that scale, the same 9,210 cases fill about one week. The average year is the mean of 1953 to 1962. The 2026 count is provisional, and counts are unadjusted for population growth. Source: CDC, with major processing by Our World in Data."}
+
+::: {.key-takeaways}
+[Key takeaways]{.key-takeaways-label}
+
+- The resurgence of measles marked a sharp break from recent decades, while cases remained far below pre-vaccine levels.
+- Through December 17, 2026, the US reported 36% more cases than in the previous 26 years combined. That total represented 1.7% of the 530,216 cases reported annually, on average, from 1953 to 1962.
+- The 2026 count is provisional. All figures reflect reported cases. Before vaccination, most measles infections went unreported.
+:::
+
+### [**Steps to Create this Chart**]{.mark}
+
+#### 1. Setup
+
+```{r}
+#| label: load
+#| warning: false
+#| message: false      
+#| results: "hide"     
+
+## 1. LOAD PACKAGES & SETUP ----
+suppressPackageStartupMessages({
+  if (!require("pacman")) install.packages("pacman")
+  pacman::p_load(
+  tidyverse, ggtext, showtext, scales, glue,
+  ggview, magick, janitor
+)
+})
+
+# Source utility functions
+suppressMessages(
+  source(here::here("R/utils/fonts.R")))
+  source(here::here("R/utils/social_icons.R"))
+  source(here::here("R/themes/base_theme.R"))
+
+### |- figure size ----
+fig_w    <- 10
+fig_h    <- 7.4
+fig_dpi  <- 320
+
+### |-  fonts ----
+setup_fonts()
+fonts <- get_font_families()
+title_family <- fonts$title_1
+text_family  <- fonts$text
+title_size   <- 42
+subtitle_size <- 14.5
+```
+
+#### 2. Load data
+
+```{r}
+#| label: read
+#| include: true
+#| eval: true
+#| warning: false
+
+raw_data <- read_csv(
+  here::here("data/MakeoverMonday/2026/measles_us_annual.csv"),
+  col_types = cols(.default = col_character()), na = character()
+)
+```
+
+#### 3. Explore data
+
+```{r}
+#| label: examine
+#| include: true
+#| eval: true
+#| results: 'hide'
+#| warning: false
+
+glimpse(raw_data)
+```
+
+#### 4. Tidy data
+
+```{r}
+#| label: tidy
+#| warning: false
+
+annual <- raw_data |>
+  mutate(year = as.integer(year), cases = as.numeric(cases))
+
+### |- reader-facing numbers (built from the data) ----
+n_2026 <- annual |>
+  filter(year == 2026) |>
+  pull(cases)
+n_since <- annual |>
+  filter(between(year, 2000, 2025)) |>
+  pull(cases) |>
+  sum()
+n_years <- annual |>
+  filter(between(year, 2000, 2025)) |>
+  nrow()
+pre_year <- annual |>
+  filter(between(year, 1953, 1962)) |>
+  pull(cases) |>
+  mean()
+share_2026 <- n_2026 / pre_year # part of the old year that 2026 would fill
+weeks_2026 <- 52 * share_2026
+
+### |- layout: plot width = 1; every mark starts at x = 0 ----
+bar_max <- 0.8 # drawn length of the 2026 bar
+bars <- tibble(
+  period = c("since", "now"),
+  value  = c(n_since, n_2026),
+  xmax   = bar_max * value / n_2026,
+  ymin   = c(8.2, 6.3),
+  ymax   = ymin + 1.6
+)
+strip_y <- c(1.1, 2.7) # the old year: one strip, full width
+weeks <- tibble(xmin = (0:51) / 52, xmax = xmin + 1 / 52)
+
+# Two lines carry the 2026 bar down to its size on the old year's scale
+links <- tibble(
+  x = c(0, bar_max), xend = c(0, share_2026),
+  y = bars$ymin[2], yend = strip_y[2]
+)
+```
+
+#### 5. Chart parameters
+
+```{r}
+#| label: params
+#| include: true
+#| warning: false
+
+### |- plot aesthetics ----
+clrs <- get_theme_colors(
+  palette = list(accent = "#722F37", mark = "#7A7068", outline = "#8C847C")
+)
+col_ink <- clrs$title
+col_label <- clrs$label
+col_second <- clrs$caption
+col_accent <- clrs$palette$accent
+col_mark <- clrs$palette$mark
+col_outline <- clrs$palette$outline
+
+### |- titles and caption ----
+title_text <- "Measles came back. How far back?"
+
+subtitle_text <- glue(
+  "So far in 2026, the US has reported more measles cases than in the previous {n_years} years combined."
+)
+
+caption_note <- glue(
+  "2026 is provisional, through December 17. Average year = mean of 1953\u201362; actual weeks varied.<br>",
+  "Reported case counts are unadjusted for population growth. Before the vaccine, most infections were never reported."
+)
+
+caption_text <- paste0(
+  caption_note, "<br>",
+  create_mm_caption(
+    mm_year = 2026,
+    mm_week = 52,
+    source_text = "CDC, with major processing by Our World in Data"
+  )
+)
+
+### |- in-plot labels ----
+lab_2026 <- "2026, through December 17"
+lab_since <- "2000\u20132025 combined"
+lab_link1 <- glue("Those same {comma(n_2026)} cases would have represented")
+lab_link2 <- "about one week"
+lab_link3 <- "of an average pre-vaccine year."
+lab_year <- glue("One average year before the 1963 vaccine: {comma(pre_year, accuracy = 1)} reported cases")
+lab_weeks <- "52 weeks"
+
+### |- plot theme ----
+base_theme <- create_base_theme(clrs)
+
+weekly_theme <- extend_weekly_theme(
+  base_theme,
+  theme(
+    plot.title = element_text(
+      face = "bold", family = title_family, size = title_size,
+      color = col_ink, margin = margin(b = 8)
+    ),
+    plot.subtitle = element_text(
+      family = fonts$subtitle, size = subtitle_size, color = col_second,
+      lineheight = 1.3, margin = margin(b = 16)
+    ),
+    plot.caption = element_textbox_simple(
+      family = fonts$caption, size = 8.5, color = col_second,
+      lineheight = 1.4, margin = margin(t = 14), width = unit(1, "npc")
+    ),
+    panel.grid = element_blank(),
+    axis.ticks = element_blank(),
+    axis.ticks.length = unit(0, "pt"),
+    axis.title = element_blank(),
+    axis.text = element_blank(),
+    plot.margin = margin(16, 20, 10, 20)
+  )
+)
+
+theme_set(weekly_theme)
+```
+
+#### 6. Plot
+
+```{r}
+#| label: plot
+#| warning: false
+
+### |- plot ----
+label_layer <- function(x, y, label, size, color, hjust = 0, ...) {
+  annotate("text", x = x, y = y, label = label, size = size, color = color, hjust = hjust, ...)
+}
+bar_mid <- (bars$ymin + bars$ymax) / 2
+
+p <- ggplot() +
+  # Geoms: two totals
+  geom_rect(
+    data = bars, aes(xmin = 0, xmax = xmax, ymin = ymin, ymax = ymax),
+    fill = c(col_mark, col_accent)
+  ) +
+  # Geoms: connecting lines
+  geom_segment(
+    data = links, aes(x = x, xend = xend, y = y, yend = yend),
+    color = col_accent, linewidth = 0.5
+  ) +
+  # Geoms: the old year, and the part of it 2026 would fill
+  geom_rect(
+    data = weeks, aes(xmin = xmin, xmax = xmax, ymin = strip_y[1], ymax = strip_y[2]),
+    fill = NA, color = col_outline, linewidth = 0.4
+  ) +
+  annotate("rect", xmin = 0, xmax = share_2026, ymin = strip_y[1], ymax = strip_y[2], fill = col_accent) +
+  # Annotate
+  label_layer(0.014, bar_mid[1], lab_since, 5.2, "white", family = text_family) +
+  label_layer(0.014, bar_mid[2], lab_2026, 5.2, "white", fontface = "bold", family = text_family) +
+  label_layer(bars$xmax[1] + 0.014, bar_mid[1], comma(n_since), 17, col_label, fontface = "bold", family = title_family) +
+  label_layer(bars$xmax[2] + 0.014, bar_mid[2], comma(n_2026), 17, col_accent, fontface = "bold", family = title_family) +
+  label_layer(0.02, 5.82, lab_link1, 4.8, col_ink, family = text_family) +
+  label_layer(0.02, 5.14, lab_link2, 11, col_accent, fontface = "bold", family = title_family) +
+  label_layer(0.02, 4.46, lab_link3, 4.8, col_ink, family = text_family) +
+  label_layer(0, 0.58, lab_year, 4.8, col_ink, fontface = "bold", family = text_family) +
+  label_layer(1, 0.58, lab_weeks, 4.8, col_label, hjust = 1, family = text_family) +
+  # Scales
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0.2, 9.8), expand = c(0, 0)) +
+  coord_cartesian(clip = "off") +
+  # Labs
+  labs(title = title_text, subtitle = subtitle_text, caption = caption_text)
+
+```
+
+#### 7. Save
+
+```{r}
+#| label: save
+#| warning: false
+
+### |- save ----
+main_path  <- here::here("data_visualizations", "MakeoverMonday", "2026", "mm_2026_52.png")
+thumb_path <- here::here("data_visualizations", "MakeoverMonday", "2026", "thumbnails", "mm_2026_52.png")
+
+# Full-size version, for the QMD figure
+save_ggplot(
+  plot = p,
+  file = main_path,
+  width = fig_w, height = fig_h,
+  units = "in", dpi = fig_dpi
+)
+
+# Reduced-size thumbnail
+fs::dir_create(dirname(thumb_path))
+magick::image_read(main_path) |>
+  magick::image_resize("400") |>
+  magick::image_write(thumb_path)
+```
+
+#### 8. Reproduce
+
+::: {.callout-tip collapse="true"}
+##### Session info
+
+```{r}
+#| eval: true
+#| warning: false
+
+sessionInfo()
+```
+:::
+
+::: {.callout-tip collapse="true"}
+##### Code
+
+The complete code for this analysis is in [`mm_2026_52.qmd`](https://github.com/poncest/personal-website/blob/master/data_visualizations/MakeoverMonday/2026/mm_2026_52.qmd). The full site is in the [poncest/personal-website repository](https://github.com/poncest/personal-website/).
+:::
+
+::: {.callout-tip collapse="true"}
+##### References
+
+- **Primary data:** Centers for Disease Control and Prevention, with major processing by Our World in Data, [Measles cases in the United States](https://ourworldindata.org/grapher/number-of-measles-cases). Annual reported cases, with 2026 through December 17. The chart uses a saved copy of the series, because the online file updates weekly.
+- **Source:** MakeoverMonday 2026 Week 52. The original chart is from Our World in Data, [Measles vaccines save millions of lives each year](https://ourworldindata.org/measles-vaccines-save-lives). The state-level file supplied for the week ends in 2022, so the chart uses the national series instead.
+- **Definitions:** the previous 26 years are 2000 to 2025 combined (6,774 cases). An average pre-vaccine year is the mean of 1953 to 1962 (530,216 cases; single years ranged from 406,162 to 763,094). One week is 1/52 of that average year.
+- **Analysis:** the 9,210 cases reported in 2026 are 1.36 times the 2000 to 2025 total and equal 6.3 days of the average pre-vaccine year. Checks behind every figure are in the [decision record](https://github.com/poncest/MakeoverMonday/blob/master/2026/Week_52/decisions/mm_2026_52_decision_record.R).
+- **Claim limits:** the 2025 and 2026 counts are preliminary, and counts are unadjusted for population growth. Reported cases are not total infections: [CDC estimates](https://www.cdc.gov/measles/about/questions.html) 3 to 4 million infections a year before the vaccine program, with about 500,000 reported. Actual weekly counts varied. The chart compares totals and does not test what caused the resurgence.
+:::
+
+::: {.callout-note collapse="true"}
+##### Helper functions
+
+This analysis uses functions from my personal module library. The data tidying and chart logic use standard tidyverse packages.
+
+**Functions used:**
+
+- **`fonts.R`**: `setup_fonts()`, `get_font_families()`: font management with showtext
+- **`social_icons.R`**: `create_mm_caption()`: formatted social media captions
+- **`base_theme.R`**: `create_base_theme()`, `extend_weekly_theme()`, `get_theme_colors()`: custom ggplot2 themes
+
+[Browse the helper functions on GitHub](https://github.com/poncest/personal-website/tree/master/R)
+:::
+
